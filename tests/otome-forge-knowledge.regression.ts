@@ -154,7 +154,13 @@ test("a love interest may be genuinely evil, a story may have real villains, and
     ),
     chapterPlan: text(chapterPlanMessages({ ...input, number: 2, lead: KAI, memory: "" })),
   };
-  for (const [kind, prompt] of Object.entries(prompts)) assert.ok(prompt.includes(EVIL), kind);
+  assert.ok(bibleText.includes(EVIL));
+  for (const kind of ["scene", "chapterPlan"]) {
+    assert.match(
+      prompts[kind]!,
+      /A love interest may be genuinely evil, as dark as the story's Darkness allows; affection alone does not change their nature/u,
+    );
+  }
   const plan = text(worldPlanMessages({ world, player, cast: units.map((unit) => ({ unit })) }));
   assert.ok(!/nobody is simply a villain/u.test(plan), "the world plan may have real villains");
   assert.ok(
@@ -179,7 +185,9 @@ test("a love interest may be genuinely evil, a story may have real villains, and
   // Love alone does not make a monster good, but they may grow into a better partner as affection grows.
   const LOVE =
     "Falling for the protagonist does not make a monster good or secretly kind at once; as affection grows and they come to know the protagonist, they may become a better partner to them, in their own way.";
-  for (const [kind, prompt] of Object.entries(prompts)) assert.ok(prompt.includes(LOVE), `${kind}: love rule`);
+  assert.ok(bibleText.includes(LOVE));
+  for (const kind of ["scene", "chapterPlan"])
+    assert.match(prompts[kind]!, /affection alone does not change their nature/u);
   // Every planner reads the monster as a monster, not a human inside one.
   assert.ok(prompts.chapterPlan!.includes("each is a human, even if a monster,"));
   for (const prompt of Object.values(prompts)) assert.ok(!prompt.includes("even if inside a monster"));
@@ -439,11 +447,12 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
+// Narrative lab: the scene context changed; non-chapter prompts remain on the staging hashes.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "1b0391ce59eb7bae",
-  callScene: "e95d1c567ecb3fc9",
-  confrontation: "5c0eb69a87cd55b0",
-  closer: "68b7a85861460288",
+  scene: "26756c5742b5e925",
+  callScene: "25073b06a79dd575",
+  confrontation: "06f27dafbfe1b8c8",
+  closer: "66da44de8d4e5f54",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   bible: "b36699ace80507b4",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.

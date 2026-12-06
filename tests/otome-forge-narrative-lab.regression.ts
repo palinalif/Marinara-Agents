@@ -68,6 +68,9 @@ test("first-meeting lab: capture the real opening prompt with the same setup on 
   const messages = await captureOpening();
   const prompt = messages.map(({ content }) => content).join("\n\n");
   assert.ok(prompt.includes(guide));
+  assert.match(prompt, /Introduce characters when they first meet/);
+  assert.match(prompt, /Ground familiarity in their established history/);
+  assert.doesNotMatch(prompt, /I-Have-Good-Theory-Of-Mind|Never use these overused phrases or patterns:/);
   assert.match(prompt, /She has never met the keepers/);
   assert.doesNotMatch(prompt, /MYSTERY-TRUTH|HIDDEN-TRUTH/);
   assert.ok(prompt.includes(kaiPersonality), "the linked character personality must reach the first scene");

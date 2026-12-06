@@ -82,7 +82,6 @@ import {
   NO_CHOICES_SENTENCE,
   SPOKEN_LINE_RULE,
   SUMMARY_WORDING,
-  bannedPhrasesRule,
   beatMessages,
   closerMessages,
   confrontationMessages,
@@ -5637,13 +5636,10 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
       `${kind}: everyday words`,
     );
     assert.ok(
-      prompt.includes("\n- People speak the way their life taught them: a common man sounds like one,"),
+      prompt.includes("Keep each character's distinctive voice, personality and motivations."),
       `${kind}: the voice rule`,
     );
-    assert.ok(
-      prompt.includes("A clever person still talks like anyone else, in everyday words:"),
-      `${kind}: clever people talk like people`,
-    );
+    assert.ok(prompt.includes("Introduce characters when they first meet."), `${kind}: first meetings`);
     assert.doesNotMatch(prompt, /assume shared context|orderly turns/u, `${kind}: no 0.49.3 paragraph`);
     assert.doesNotMatch(prompt, /fragments, abandoned sentences|The line itself must convey/u, `${kind}: no fragments`);
     assert.ok(
@@ -5652,7 +5648,8 @@ test("0.36.4 (#2384): spoken lines say what the person would say, and every scen
       ),
       `${kind}: How it's written`,
     );
-    assert.ok(prompt.includes(bannedPhrasesRule(banned)), `${kind}: the banned phrases`);
+    assert.ok(prompt.includes("Avoid the player's banned phrases:"), `${kind}: the player's banned phrases`);
+    assert.doesNotMatch(prompt, /Never use these overused phrases or patterns:/u, `${kind}: no built-in list`);
     if (kind === "beat")
       assert.doesNotMatch(prompt, /a short segment at a time/u, "the scene asks for segments, not short ones");
   }

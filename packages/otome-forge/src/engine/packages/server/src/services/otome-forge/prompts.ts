@@ -508,6 +508,12 @@ export function aboutLine(player: Pick<Player, "about" | "bible">): string {
 
 // ── The writing rules, the banned phrases and the pacing line ──
 
+const CHARACTER_KNOWLEDGE_RULES = [
+  "The protagonist knows only what the story has shown them and what their own persona would know.",
+  "A card or bible is for writing a character, never what the protagonist knows: a love interest's past, body, habits, powers, and words for their world reach the protagonist only on the page, when they are told, see it, or find it out. Until then the protagonist does not understand them, and nobody talks to the protagonist as if they do.",
+  "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
+] as const;
+
 export const WRITING_RULES = [
   "Put on your I-Have-Good-Theory-Of-Mind Hat.",
   "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.",
@@ -555,9 +561,7 @@ export const WRITING_RULES = [
   "All characters, player included, can change; for better, or worse.",
   "Character change must be earned and consistent with established identity and canonical character cards; it is not automatic redemption or a replacement personality.",
   "Falling for the protagonist does not make a monster good or secretly kind at once; as affection grows and they come to know the protagonist, they may become a better partner to them, in their own way.",
-  "The protagonist knows only what the story has shown them and what their own persona would know.",
-  "A card or bible is for writing a character, never what the protagonist knows: a love interest's past, body, habits, powers, and words for their world reach the protagonist only on the page, when they are told, see it, or find it out. Until then the protagonist does not understand them, and nobody talks to the protagonist as if they do.",
-  "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
+  ...CHARACTER_KNOWLEDGE_RULES,
 ] as const;
 
 // 0.38.2 (the maintainer's ask, folded into their pacing line): twists need build-up too, and the plot makes sense.
@@ -577,6 +581,20 @@ export function bannedPhrasesRule(own?: string): string {
 /** The banned-phrases line on its own, for prompts that write prose but no story (premise, world plan). */
 export const BANNED_PHRASES_RULE = bannedPhrasesRule();
 
+// Experiment in the chapter planner/narrator's shared context only. Keep the game mechanics and content/knowledge
+// contracts intact; other prompt families still use WRITING_RULES.
+const CHAPTER_WRITING_RULES = [
+  "Write a clear, engaging visual novel. Establish who is present, what is happening and why it matters as the protagonist learns about the situation.",
+  "Introduce characters when they first meet. Ground familiarity in their established history or what has happened on the page.",
+  "Keep each character's distinctive voice, personality and motivations. Let conversation and subtext arise naturally, with enough context for the reader to understand what people mean.",
+  "Keep the relationship stage, each character's own goals and moral limits, and how unresolved grievances affect their behavior until a scene resolves them.",
+  "All characters, player included, can change; for better, or worse.",
+  "Character change must be earned and consistent with established identity and canonical character cards; it is not automatic redemption or a replacement personality.",
+  "A love interest may be genuinely evil, as dark as the story's Darkness allows; affection alone does not change their nature.",
+  ...CHARACTER_KNOWLEDGE_RULES,
+  "Keep the choices already made. Build emotional payoffs and twists from events the reader has seen.",
+] as const;
+
 /**
  * The WRITING RULES block. `story: true` (every prompt that writes story or a character's words) puts the kit's
  * knowledge boundary first; planners pass false. `style` is the player's own instructions for how the story is
@@ -586,17 +604,25 @@ export function otomeWritingRules({
   story,
   style,
   banned,
+  chapter = false,
 }: {
   story: boolean;
   style?: string;
   /** The player's own banned phrases as typed (Settings → Content), added to the built-in list. */
   banned?: string;
+  /** Use the lean rules for the shared chapter context, including the chapter planner. */
+  chapter?: boolean;
 }): string {
   const own = style?.trim();
+  const playerBans = parseBannedPhrases(banned).map((phrase) => JSON.stringify(phrase));
   const block = [
     "WRITING RULES",
-    ...WRITING_RULES.map((rule) => `- ${rule}`),
-    bannedPhrasesRule(banned),
+    ...(chapter ? CHAPTER_WRITING_RULES : WRITING_RULES).map((rule) => `- ${rule}`),
+    ...(chapter
+      ? playerBans.length
+        ? [`- Avoid the player's banned phrases: ${playerBans.join("; ")}.`]
+        : []
+      : [bannedPhrasesRule(banned)]),
     ...(own
       ? [
           "",
@@ -2415,7 +2441,7 @@ export function storyContext({ world, player, units, number, arc, memory, friend
     "THE STORY: an otome visual novel, a character-driven romance mystery. Your own task follows this context.",
     "",
     STORY_PACING_INSTRUCTION,
-    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases, chapter: true }),
     "",
     otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "scene" }),
     "",

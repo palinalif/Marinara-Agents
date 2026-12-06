@@ -260,19 +260,20 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
   }
 });
 
+// Narrative lab: chapter prompts use the lean shared context; banner hashes stay unchanged.
 const EXPECTED_ANGST: Record<string, string> = {
   bannerDates: "c491817d41064589",
   bannerHis: "546ff1e667a60ca6",
   bannerMemories: "28fc42f9b9ae9daa",
   bannerMine: "91331a658a94deaf",
-  beat: "22918f47835c96f8",
-  beatWithCg: "848252b89a28c18b",
-  chapterPlan: "8e125084255a7fdc",
-  closer: "03e10be3a7b4825c",
+  beat: "e30903f54c3a70a7",
+  beatWithCg: "1b43dbeb28bb56bf",
+  chapterPlan: "a2a131d0eceee4b1",
+  closer: "928ecbf6faa7eb5e",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "2157dbdf624230aa",
-  repairPlan: "7adc2d396b7b9b22",
-  routePlan: "7c0e096f213b9934",
+  confrontation: "52399c4d48fa644f",
+  repairPlan: "31d90af514523c94",
+  routePlan: "7a530e790592e72c",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -316,14 +317,14 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerHis: "c7ffd0399936f83f",
   bannerMemories: "5f1b20462c759683",
   bannerMine: "a3b22a7d00fd5f5f",
-  beat: "bc3a700f5b65ef5d",
-  beatWithCg: "c279c5bc250cb403",
-  chapterPlan: "b21bb2311b4aecc5",
-  closer: "01861485bdfb6d8b",
+  beat: "e9f38ea7ebffd861",
+  beatWithCg: "074abf288d92dce8",
+  chapterPlan: "aa2ef5c9d125bae7",
+  closer: "c5895a6c65c023b1",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "b57fb60c67e4e668",
-  repairPlan: "6f6802f31b146f2f",
-  routePlan: "8f2ebc48722e47af",
+  confrontation: "a25c40f8790c1d9b",
+  repairPlan: "44af4b602f1fe930",
+  routePlan: "7d4f42a5fd8670a7",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {
