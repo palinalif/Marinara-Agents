@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.61.2 — 2026-12-06
+
+- Experimental narrative build: scenes with linked character cards use the current authored personality and example dialogue alongside the generated bible. Examples guide the character’s voice without becoming story history.
+- Chapter planning and narration use a shorter set of writing rules, with explicit first meetings and grounded familiarity. Your writing instructions and custom banned phrases still apply.
+
 ## 0.61.1 — 2026-12-06
 
 - Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.
