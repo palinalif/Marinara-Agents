@@ -139,6 +139,7 @@ export async function planArc(
     },
     revealed: pieces,
     truthTold: truth,
+    mysteryEnabled: input.world.mysteryEnabled !== false,
     choice: input.choice ?? "continue",
     ...(input.newcomer ? { newcomer: { id: input.newcomer.id } } : {}),
   };

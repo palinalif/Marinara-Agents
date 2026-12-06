@@ -249,7 +249,7 @@ export interface WorldPlanReply {
 export const WorldPlanSchema: ZodType<WorldPlanReply> = z.object({
   title: z.string().min(1).max(200),
   setting: z.string().min(1).max(4000),
-  mystery: z.object({ question: z.string().min(1).max(4000), truth: z.string().min(1).max(4000) }),
+  mystery: z.object({ question: z.string().max(4000), truth: z.string().max(4000) }),
   // The world document's own limits (schemas/world.ts), so an over-long field gets the repair turn here instead of
   // emptying the stored mystery or dropping the row when the world is read back.
   pieces: z.array(z.object({ li: z.string(), piece: text().min(1), reasonToHide: text().min(1) })).max(20),
@@ -281,14 +281,22 @@ function resolveLi(cast: readonly CastMember[], value: string): LiId | null {
 }
 
 /** The plan in the world's shape, or the reason it is refused: every love interest holds exactly one piece. */
-export function normalizeWorldPlan(reply: WorldPlanReply, cast: readonly CastMember[]): WorldPlan | string {
+export function normalizeWorldPlan(
+  reply: WorldPlanReply,
+  cast: readonly CastMember[],
+  mysteryEnabled = true,
+): WorldPlan | string {
+  if (mysteryEnabled && (!reply.mystery.question.trim() || !reply.mystery.truth.trim())) {
+    return "the central mystery needs a question and its answer";
+  }
   const pieces: World["mystery"]["pieces"] = {};
-  for (const entry of reply.pieces) {
+  for (const entry of mysteryEnabled ? reply.pieces : []) {
     const li = resolveLi(cast, entry.li);
     if (li && !pieces[li]) pieces[li] = { piece: entry.piece.trim(), reasonToHide: entry.reasonToHide.trim() };
   }
   const missing = cast.filter(({ unit }) => !pieces[unit.id]).map(({ unit }) => unit.id);
-  if (missing.length) return `every love interest needs exactly one piece; missing: ${missing.join(", ")}`;
+  if (mysteryEnabled && missing.length)
+    return `every love interest needs exactly one piece; missing: ${missing.join(", ")}`;
   const web: WebRow[] = [];
   const pairs = new Set<string>();
   for (const row of reply.web) {
@@ -310,7 +318,9 @@ export function normalizeWorldPlan(reply: WorldPlanReply, cast: readonly CastMem
   return {
     title: reply.title.trim(),
     setting: reply.setting.trim(),
-    mystery: { question: reply.mystery.question.trim(), truth: reply.mystery.truth.trim(), pieces },
+    mystery: mysteryEnabled
+      ? { question: reply.mystery.question.trim(), truth: reply.mystery.truth.trim(), pieces }
+      : { question: "", truth: "", pieces: {} },
     web,
     openingSituation: reply.openingSituation.trim(),
   };

@@ -1205,7 +1205,9 @@ test("POST /runs takes 1–5 love interests, enforces the 18+ gate, keeps the pl
       "You are the story architect of an otome game: a romance mystery in which the protagonist grows close to several love interests, each of whom hides one piece of a central secret. You plan",
     ),
   );
-  assert.ok(calls[1].messages[0].content.includes("\n- web: one row for each pair of love interests: their shared"));
+  assert.ok(
+    calls[1].messages[0].content.includes("\n- web: one row for each pair of love interests: their established"),
+  );
   assert.match(text(calls[1].messages), /CARD-DESCRIPTION/);
   // The protagonist's bible, the world plan and every bible avoid them, beside the built-in list.
   assert.equal(calls.length, 5);
@@ -1867,4 +1869,87 @@ test("a draft asks how often they write: three numbers, 0 by default, checked on
   const { messages: _messages, ...older } = typed;
   assert.deepEqual(readDraft(older).messages, { daily: "0", squabbles: "0", invites: "0" });
   assert.deepEqual(readDraft(JSON.parse(JSON.stringify(typed))).messages, typed.messages);
+});
+
+test("narrative lab: a new world can omit mystery and waits for explicit bible review before the cast", async () => {
+  const fake = createFakeDocuments();
+  fake.seedGachaForgeIndex();
+  const store = createOtomeStore(fake.documents);
+  const { runtime, calls } = createFakeRuntime({
+    documents: fake.documents,
+    replies: [
+      JSON.stringify(fakePlayerBible()),
+      JSON.stringify({ ...plan, pieces: [], web: [] }),
+      JSON.stringify(bible({ pronouns: THEY })),
+    ],
+    personas: [{ id: "persona-ines", data: { id: "persona-ines", name: "Ines" } }],
+  });
+  const call = routeHarness({ runtime, store, handle: createHandle(runtime.logger), images: fakeImages().images });
+  const setup: SetupInput = {
+    premise: "A baker meets a musician.",
+    language: "English",
+    protagonist: { personaId: "persona-ines", pronouns: SHE, traits: [], goal: "" },
+    lis: [{ source: "archetype", archetype: "laughing-stranger", name: "Sol", pronouns: THEY }],
+    content: defaultContent(),
+    images: { connectionId: null, rating: "sfw", ask: false, expressions: true },
+    connections: { narration: "conn-text" },
+    mysteryEnabled: false,
+    reviewWorld: true,
+  };
+  const created = await call("POST", "/runs", { setup });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const runKey = String(created.body.run);
+  const runId = runIdOf(runKey);
+  await forgeSettled(runId);
+  let view = (await call("GET", "/runs/:run", {}, runKey)).body.view as RunView;
+  assert.equal(view.forge.phase, "forging");
+  assert.equal(forgeIsWorking(view.forge), false, "polling pauses during world review");
+  assert.equal(calls.length, 2, "only protagonist and world have been generated");
+  assert.match(text(calls[1]!.messages), /A central mystery is turned off/);
+  assert.ok(!("truth" in view.world.mystery));
+  const path = "/runs/:run/world-bible";
+  const response = await call("GET", path, {}, runKey);
+  assert.equal(response.status, 200);
+  const review =
+    response.body as unknown as import("../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/api-types.ts").WorldBibleReview;
+  assert.equal(review.awaitingReview, true);
+  assert.equal(review.editable, true);
+  assert.deepEqual(review.bible.mystery, { question: "", truth: "", pieces: {} });
+  assert.equal((await call("POST", path, { ...review.bible, mysteryEnabled: true }, runKey)).status, 400);
+  assert.equal(
+    (
+      await call(
+        "POST",
+        path,
+        { ...review.bible, web: [{ a: "unknown", b: "other", history: "", stance: "allies", debt: "" }] },
+        runKey,
+      )
+    ).status,
+    400,
+  );
+  const saved = await call(
+    "POST",
+    path,
+    {
+      ...review.bible,
+      setting: "A town with a bakery and a music shop.",
+      openingSituation: "Ines arrives to open her bakery.",
+    },
+    runKey,
+  );
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  await forgeSettled(runId);
+  view = (await call("GET", "/runs/:run", {}, runKey)).body.view as RunView;
+  assert.equal(view.forge.phase, "ready");
+  assert.equal(calls.length, 3, "resuming generates the love interest once");
+  assert.match(text(calls[2]!.messages), /A town with a bakery and a music shop\./);
+  assert.doesNotMatch(text(calls[2]!.messages), /Their piece of the mystery:|carries the piece of the mystery/);
+  assert.match(text(calls[2]!.messages), /personal vulnerabilities rather than plot secrets/);
+  assert.equal((await call("GET", path, {}, runKey)).body.awaitingReview, false);
+  await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, "main-1": { beatsRead: 6, completed: at, applied: [] } },
+  }));
+  assert.equal((await call("GET", path, {}, runKey)).body.editable, false);
+  assert.equal((await call("POST", path, review.bible, runKey)).status, 409);
 });

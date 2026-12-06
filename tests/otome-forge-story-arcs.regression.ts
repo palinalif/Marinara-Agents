@@ -1405,3 +1405,26 @@ test("POST /chapters/next stamps the arc's judgment on a listed chapter's last n
   assert.doesNotMatch(planPrompt, /Who rang the bell/u, "the chapter planner learns only that it is listed");
   assert.doesNotMatch(JSON.stringify(planned.body), /Who rang the bell|judgment/u, "nothing of it reaches the client");
 });
+
+test("narrative lab: a romance-only arc cannot schedule mystery reveals or judgments", () => {
+  const planned = arc(
+    { judgment: { question: "Who did it?", answers: ["A", "B"], chapters: [3] } },
+    { mysteryEnabled: false },
+  );
+  assert.deepEqual(planned.reveals, []);
+  assert.equal(planned.judgment, undefined);
+  const prompt = arcPlanMessages({
+    world: { ...world(), mysteryEnabled: false, mystery: { question: "", truth: "", pieces: {} } },
+    player: ines,
+    units,
+    state: planContext(null, 1).state,
+    memory: "",
+    previous: [],
+    chapters: [],
+    number: 1,
+    from: 1,
+  })[0]!.content;
+  assert.match(prompt, /Each chapter will center on a love interest chosen by the player later/);
+  assert.match(prompt, /no central mystery; omit judgment/);
+  assert.doesNotMatch(prompt, /reveals: 1 to 4|judgment: OPTIONAL/);
+});

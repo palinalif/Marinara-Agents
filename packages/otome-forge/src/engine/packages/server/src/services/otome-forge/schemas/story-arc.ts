@@ -231,6 +231,7 @@ export interface ArcPlanContext {
   revealed: ReadonlySet<string>;
   /** The truth was already told: a new arc schedules no truth. */
   truthTold: boolean;
+  mysteryEnabled?: boolean;
   /** The newcomer this arc brings in (#1983 M3), when the player asked for one. */
   newcomer?: { id: LiId; how?: string } | null;
   /** How the player asked for this arc. */
@@ -294,7 +295,9 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
   const seenChapters = new Set<number>();
   const scheduled = new Set<LiId>();
   let sawTruth = false;
-  for (const reveal of [...(reply.reveals ?? [])].sort((a, b) => a.chapter - b.chapter)) {
+  for (const reveal of [...(context.mysteryEnabled === false ? [] : (reply.reveals ?? []))].sort(
+    (a, b) => a.chapter - b.chapter,
+  )) {
     const n = from + reveal.chapter - 1;
     if (reveal.chapter > count)
       return `a reveal is scheduled past the arc's last chapter (in chapter ${reveal.chapter})`;
@@ -322,7 +325,10 @@ export function normalizeArcPlan(reply: z.infer<typeof ArcPlanSchema>, context: 
     if (late) return "the truth is revealed before one of the pieces; schedule the pieces first";
     if (truthAt !== endsAt) return "the truth is revealed in the arc's last chapter";
   }
-  const judgment = judgmentOf(reply.judgment, { from, endsAt, truthAt, offset: from - 1 });
+  const judgment =
+    context.mysteryEnabled === false
+      ? undefined
+      : judgmentOf(reply.judgment, { from, endsAt, truthAt, offset: from - 1 });
   return {
     version: 1,
     number: context.number,

@@ -449,10 +449,10 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
 // Narrative lab: iteration 2 adds the original premise to main scene context; other prompt families remain unchanged.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "6b2db984a4c897bb",
-  callScene: "0b32e4e994a591d2",
-  confrontation: "709c70d30d539bbb",
-  closer: "5ff054416a87e27e",
+  scene: "b6e1db1eb0daaba7",
+  callScene: "6a18afbe3536b981",
+  confrontation: "98d4dcb630d8126e",
+  closer: "676112ffee0c2bd9",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   bible: "b36699ace80507b4",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
@@ -480,7 +480,7 @@ test("the main story reads the premise as setup; other planners keep their world
     "PREMISE-MARK: a glass tower in a modern city, where a night-shift analyst finds a file that should not exist.";
   const SETTING = "SETTING-MARK: a modern city of glass towers, late trains and phones that never sleep.";
   // The side-story planners still read the premise for the world alone.
-  const MAIN = `The player's original premise: ${PREMISE}\nUse its roles, goals and intended situation to ground the story. Played events and choices determine what has actually happened; future events and private facts remain subject to the scene's plan and characters' knowledge.`;
+  const MAIN = `The player's original premise: ${PREMISE}\nThe premise is the primary authority for the story’s roles, goals and intended situation; generated setting and plans serve it. Played events and choices determine what has actually happened; future events and private facts remain subject to the scene's plan and characters' knowledge.`;
   const LINE = `The player's premise, read only for its genre, era and technology, which the story keeps: ${PREMISE}`;
   const EXTRA = `The player's premise, read only for its genre, era and technology, which an extra story keeps unless its kind is au (an au imagines another world on purpose): ${PREMISE}`;
   const build = (premise: string) => {
@@ -615,7 +615,7 @@ test("the main story reads the premise as setup; other planners keep their world
   const plan = text(withPremise.worldPlan);
   assert.ok(
     plan.includes(
-      "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous.",
+      "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its relevant institutions and everyday life.",
     ),
   );
   assert.ok(

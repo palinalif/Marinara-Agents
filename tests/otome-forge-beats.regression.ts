@@ -341,10 +341,7 @@ test("moment nodes are written as beats with their framing; a confrontation node
   assert.ok(plan.includes("Never plan a chapter on the template of the ones before it") && plan.includes(varied));
   assert.ok(plan.includes("its guide says the scene ends on that choice for the player; never plan a decision"));
   assert.ok(plan.includes('never write as if it was ("whatever you chose")'), "the planner never assumes one either");
-  assert.match(
-    plan,
-    /The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist/,
-  );
+  assert.match(plan, /The Foil is optional. Include one only if another love interest has a natural role/);
   await readThrough(t, 0, 1);
   const moment = await t.call("POST", beatPath, {}, node(2));
   assert.equal(moment.body.beat.kind, "moment");

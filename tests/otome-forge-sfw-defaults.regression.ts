@@ -260,18 +260,18 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
   }
 });
 
-// Narrative lab (including iteration 2 premise and context): chapter prompts use the lean shared context; banner hashes stay unchanged.
+// Narrative lab iteration 3: main chapter prompts center the lead and move through time naturally; banner hashes stay unchanged.
 const EXPECTED_ANGST: Record<string, string> = {
   bannerDates: "c491817d41064589",
   bannerHis: "546ff1e667a60ca6",
   bannerMemories: "28fc42f9b9ae9daa",
   bannerMine: "91331a658a94deaf",
-  beat: "8de98dbe21d3d64f",
-  beatWithCg: "68174cbc4372caf6",
-  chapterPlan: "8008d825788cdb0c",
-  closer: "3050650a66aab863",
+  beat: "8611e28fc375d057",
+  beatWithCg: "488440d793d71ce2",
+  chapterPlan: "4f60340a11f5175d",
+  closer: "33a94b06eb3a46b9",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "d82a9fa3df1c57cc",
+  confrontation: "d5ff4eb7cbaec585",
   repairPlan: "31d90af514523c94",
   routePlan: "7a530e790592e72c",
 };
@@ -317,12 +317,12 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerHis: "c7ffd0399936f83f",
   bannerMemories: "5f1b20462c759683",
   bannerMine: "a3b22a7d00fd5f5f",
-  beat: "6e9aa8a32681434e",
-  beatWithCg: "723a2f208403dec0",
-  chapterPlan: "a3fe09baf40bcba6",
-  closer: "411f0a5dd961685e",
+  beat: "21d2cfb24be5d8ce",
+  beatWithCg: "e2cdae0acff73889",
+  chapterPlan: "55db0aa520c0c753",
+  closer: "cf617089f3e5a89e",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "4a97d7d4fdb0f925",
+  confrontation: "9932a32477934d7e",
   repairPlan: "44af4b602f1fe930",
   routePlan: "7d4f42a5fd8670a7",
 };

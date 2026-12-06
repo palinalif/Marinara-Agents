@@ -211,6 +211,8 @@ const SetupBody = z.object({
   setup: z.object({
     title: z.string().max(200).optional(),
     premise: z.string().max(2000),
+    mysteryEnabled: z.boolean().optional(),
+    reviewWorld: z.boolean().optional(),
     language: z.string().min(1).max(LANGUAGE_MAX),
     // The player wrote it: no cap.
     writingStyle: z.string().optional(),
@@ -497,6 +499,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         ...current,
         title: setup.title?.trim() ?? "",
         premise,
+        ...(setup.mysteryEnabled !== undefined ? { mysteryEnabled: setup.mysteryEnabled } : {}),
         language: setup.language.trim() || DEFAULT_LANGUAGE,
         ...(setup.writingStyle?.trim() ? { writingStyle: setup.writingStyle.trim() } : {}),
         ...(setup.bannedPhrases?.trim() ? { bannedPhrases: setup.bannedPhrases.trim() } : {}),
@@ -508,6 +511,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         forge: initialForge(liIds, paints, paints && !setup.images.ask && !reviewModeOf(request), {
           playerBible: true,
           playerPictured: pictured,
+          reviewWorld: setup.reviewWorld,
         }),
         // Absent or 0 stays off, as a story set up before #2424 has them.
         ...(setup.dailyMessages ? { dailyMessages: setup.dailyMessages } : {}),

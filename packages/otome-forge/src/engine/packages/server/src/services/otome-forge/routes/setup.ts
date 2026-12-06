@@ -25,15 +25,25 @@ import { generateJson } from "../generation.js";
 import { OtomeForgeError, debugModeOf, parseBody, reviewModeOf, runParam, type RegisterRoutes } from "../http.js";
 import { isLiId } from "../ids.js";
 import { answerOnceStarted } from "../art/paint.js";
-import { consentForge, retryForgeStep, startPaintWithStep } from "../setup/forge.js";
+import { consentForge, retryForgeStep, saveWorldBible, startPaintWithStep, worldBibleReview } from "../setup/forge.js";
 import { premiseMessages } from "../prompts.js";
 import { normalizePremise, PremiseSchema } from "../setup/cast.js";
+import { MysterySchema, WebRowSchema } from "../schemas/world.js";
 
 const STEP_ID = z.string().min(1).max(80);
 const PremiseBody = z.object({
   language: z.string().min(1).max(80),
   connectionId: z.string().min(1).max(200),
   job: z.enum(["structured", "narration"]).optional(),
+  mysteryEnabled: z.boolean().optional(),
+});
+const WorldBibleBody = z.object({
+  premise: z.string().max(2000),
+  setting: z.string().trim().min(1).max(4000),
+  openingSituation: z.string().trim().min(1).max(4000),
+  mysteryEnabled: z.boolean(),
+  mystery: MysterySchema,
+  web: z.array(WebRowSchema).max(30),
 });
 const RetryBody = z.object({ step: STEP_ID });
 const ConsentBody = z.object({ steps: z.array(STEP_ID).min(1).max(12) });
@@ -106,13 +116,13 @@ export const registerSetupRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/premise/suggest",
     handle(async (request) => {
-      const { language, connectionId, job } = parseBody(PremiseBody, request.body);
+      const { language, connectionId, job, mysteryEnabled } = parseBody(PremiseBody, request.body);
       const { value } = await generateJson(deps, {
         runId: null,
         connectionId,
         job: job ?? "structured",
         label: "premise-suggest",
-        messages: premiseMessages(language.trim()),
+        messages: premiseMessages(language.trim(), mysteryEnabled),
         schema: PremiseSchema,
         normalize: normalizePremise,
         maxTokens: 600,
@@ -121,6 +131,21 @@ export const registerSetupRoutes: RegisterRoutes = (router, deps) => {
       });
       return { premise: value.premise };
     }),
+  );
+
+  router.get(
+    "/runs/:run/world-bible",
+    handle(async (request) => worldBibleReview(deps, runParam(request).runId)),
+  );
+  router.post(
+    "/runs/:run/world-bible",
+    handle(
+      async (request) =>
+        saveWorldBible(deps, runParam(request).runId, parseBody(WorldBibleBody, request.body), {
+          debugMode: debugModeOf(request),
+        }),
+      "exclusive",
+    ),
   );
 
   router.post(

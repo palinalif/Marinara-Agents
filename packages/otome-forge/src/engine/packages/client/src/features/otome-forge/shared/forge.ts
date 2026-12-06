@@ -17,7 +17,9 @@ export function forgePrerequisite(stepId: string, forge?: Pick<ForgeStatus, "ste
   if (stepId === PLAYER_BIBLE_STEP) return null;
   if (stepId === "world-plan") return playerBible ? PLAYER_BIBLE_STEP : null;
   if (stepId === "paint:player") return playerBible ? PLAYER_BIBLE_STEP : "world-plan";
-  if (stepId.startsWith("bible:")) return "world-plan";
+  if (stepId === "world-review") return "world-plan";
+  if (stepId.startsWith("bible:"))
+    return forge?.steps.some((step) => step.id === "world-review") ? "world-review" : "world-plan";
   return stepId.startsWith("paint:") ? `bible:${stepId.slice("paint:".length)}` : null;
 }
 
@@ -30,7 +32,7 @@ export function forgeIsWorking(forge: ForgeStatus): boolean {
   const states = new Map(forge.steps.map((step) => [step.id, step.state]));
   const blocked = (id: string) => {
     for (let before = forgePrerequisite(id, forge); before; before = forgePrerequisite(before, forge)) {
-      if (states.get(before) === "failed") return true;
+      if (states.get(before) === "failed" || states.get(before) === "waiting-consent") return true;
     }
     return false;
   };

@@ -90,6 +90,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "GET /api/otome-forge/runs/:run/wardrobe",
     "GET /api/otome-forge/runs/:run/who-said-what",
     "GET /api/otome-forge/runs/:run/wish",
+    "GET /api/otome-forge/runs/:run/world-bible",
     "POST /api/otome-forge/age-gate",
     "POST /api/otome-forge/age-gate/revoke",
     "POST /api/otome-forge/index/opened",
@@ -230,6 +231,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/wish/art/prompt",
     "POST /api/otome-forge/runs/:run/wish/open",
     "POST /api/otome-forge/runs/:run/wish/pull",
+    "POST /api/otome-forge/runs/:run/world-bible",
   ]);
   // The Caring message is the one route the Engine writes no request line for (incoming request, request completed):
   // its button shows only on a day the period tracker marks, so a timestamped line would date one.

@@ -36,6 +36,8 @@ import type {
   Player,
   Unit,
   World,
+  WorldBible,
+  WorldBibleReview,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { PLAYER_BIBLE_STEP, forgePrerequisite } from "../../../../../client/src/features/otome-forge/shared/forge.js";
@@ -54,7 +56,16 @@ import { ensureQuiz } from "../minigames/quiz.js";
 import { bibleMessages, worldPlanMessages } from "../prompts.js";
 import { generateJson, runForeground } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
-import { ID_PREFIX, INDEX_ID, INDEX_TARGET, playerId, runDocTarget, unitId, worldId } from "../ids.js";
+import {
+  ID_PREFIX,
+  INDEX_ID,
+  INDEX_TARGET,
+  mainChapterNumber,
+  playerId,
+  runDocTarget,
+  unitId,
+  worldId,
+} from "../ids.js";
 import { normalizeIndex } from "../schemas/index.js";
 import { readRun } from "../schemas/state.js";
 import { normalizePlayer } from "../schemas/player.js";
@@ -89,7 +100,8 @@ export const paintStepId = (owner: LookOwner) => (owner === "player" ? PLAYER_PA
 const STOPPED = "stopped";
 const FAILED = "failed";
 
-const isTextStep = (id: string) => id === WORLD_PLAN_STEP || id === PLAYER_BIBLE_STEP || id.startsWith("bible:");
+const isTextStep = (id: string) =>
+  id === WORLD_PLAN_STEP || id === "world-review" || id === PLAYER_BIBLE_STEP || id.startsWith("bible:");
 function paintOwner(stepId: string): LookOwner | null {
   if (stepId === PLAYER_PAINT_STEP) return "player";
   return stepId.startsWith("paint:") ? (`li:${stepId.slice("paint:".length)}` as LookOwner) : null;
@@ -115,13 +127,14 @@ export function initialForge(
   liIds: readonly LiId[],
   withImages: boolean,
   auto = false,
-  { playerBible = false, playerPictured = false } = {},
+  { playerBible = false, playerPictured = false, reviewWorld = false } = {},
 ): ForgeStatus {
   return {
     phase: "forging",
     steps: [
       ...(playerBible ? [{ id: PLAYER_BIBLE_STEP, state: "pending" } satisfies ForgeStep] : []),
       { id: WORLD_PLAN_STEP, state: "pending" },
+      ...(reviewWorld ? [{ id: "world-review", state: "waiting-consent" } satisfies ForgeStep] : []),
       ...liIds.map((li): ForgeStep => ({ id: bibleStepId(li), state: "pending" })),
       ...(withImages
         ? paintSteps(liIds, auto).map((step): ForgeStep =>
@@ -358,14 +371,14 @@ async function writeWorldPlan(deps: ForgeDeps, runId: string, debugMode: boolean
     messages: worldPlanMessages({ world, player, cast }),
     schema: WorldPlanSchema,
     normalize: (reply) => {
-      const plan = normalizeWorldPlan(reply, cast);
+      const plan = normalizeWorldPlan(reply, cast, world.mysteryEnabled !== false);
       return typeof plan === "string" ? plan : reply;
     },
     maxTokens: 3000,
     debugMode,
     lane: "foreground",
   });
-  const plan = normalizeWorldPlan(value, cast) as WorldPlan;
+  const plan = normalizeWorldPlan(value, cast, world.mysteryEnabled !== false) as WorldPlan;
   await updateWorld(deps, runId, (current) =>
     withStep(
       {
@@ -458,6 +471,7 @@ async function writeTextSteps(deps: ForgeDeps, runId: string, debugMode: boolean
   await runTextStep(deps, runId, WORLD_PLAN_STEP, () => writeWorldPlan(deps, runId, debugMode));
   const world = await readWorld(deps, runId);
   if (!world || stepOf(world, WORLD_PLAN_STEP)?.state !== "done") return;
+  if (stepOf(world, "world-review") && stepOf(world, "world-review")?.state !== "done") return;
   for (const step of world.forge.steps) {
     if (!step.id.startsWith("bible:") || step.state !== "pending") continue;
     const li = step.id.slice("bible:".length);
@@ -624,6 +638,83 @@ export async function settlePlayerPaint(deps: ForgeDeps, runId: string): Promise
   return updateWorld(deps, runId, (current) => {
     const step = stepOf(current, PLAYER_PAINT_STEP);
     return step && step.state !== "done" ? withStep(current, PLAYER_PAINT_STEP, { state: "done" }) : current;
+  });
+}
+
+// ── Explicit world bible review ──
+
+export async function worldBibleReview(deps: ForgeDeps, runId: string): Promise<WorldBibleReview> {
+  const run = await readRun(deps.store, runId);
+  if (!run) throw runNotFound();
+  const { world, state } = run;
+  const awaitingReview =
+    stepOf(world, "world-review")?.state === "waiting-consent" && stepOf(world, WORLD_PLAN_STEP)?.state === "done";
+  if (!awaitingReview && world.forge.phase !== "ready") {
+    throw new OtomeForgeError(409, "Wait until the world plan is ready for review.", "conflict");
+  }
+  const editable =
+    awaitingReview ||
+    (!state.ended &&
+      !Object.entries(state.chapters).some(
+        ([key, progress]) => mainChapterNumber(key) !== null && !!progress.completed,
+      ));
+  const { premise, setting, openingSituation, mystery, web } = world;
+  return {
+    bible: {
+      premise,
+      setting,
+      openingSituation,
+      mystery,
+      web,
+      mysteryEnabled: world.mysteryEnabled ?? !!mystery.question.trim(),
+    },
+    editable,
+    awaitingReview,
+  };
+}
+
+/** Save before character bibles (or before the first main chapter is finished). Existing plans are not rewritten. */
+export function saveWorldBible(
+  deps: ForgeDeps,
+  runId: string,
+  bible: WorldBible,
+  { debugMode }: { debugMode: boolean },
+): Promise<{ forge: ForgeStatus }> {
+  return runForeground(runId, async () => {
+    const review = await worldBibleReview(deps, runId);
+    if (!review.editable)
+      throw new OtomeForgeError(409, "The world bible is read-only after a main chapter is finished.", "conflict");
+    const run = await readRun(deps.store, runId);
+    if (!run) throw runNotFound();
+    const ids = new Set(run.units.map((unit) => unit.id));
+    if (
+      bible.web.some((row) => !ids.has(row.a) || !ids.has(row.b) || row.a === row.b) ||
+      (bible.mysteryEnabled && Object.keys(bible.mystery.pieces).some((li) => !ids.has(li)))
+    ) {
+      throw new OtomeForgeError(
+        400,
+        "World bible relationships and mystery pieces must refer to cast ids.",
+        "bad-request",
+      );
+    }
+    if (bible.mysteryEnabled && (!bible.mystery.question.trim() || !bible.mystery.truth.trim())) {
+      throw new OtomeForgeError(400, "Enter the mystery's question and answer, or turn it off.", "bad-request");
+    }
+    const release = holdJob(textJobs, runId);
+    try {
+      const next = await updateWorld(deps, runId, (current) => {
+        const updated = {
+          ...current,
+          ...bible,
+          mystery: bible.mysteryEnabled ? bible.mystery : { question: "", truth: "", pieces: {} },
+        };
+        return review.awaitingReview ? withStep(updated, "world-review", { state: "done" }) : updated;
+      });
+      if (review.awaitingReview) scheduleText(deps, runId, debugMode);
+      return { forge: next.forge };
+    } finally {
+      release();
+    }
   });
 }
 

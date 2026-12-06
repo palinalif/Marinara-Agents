@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.61.6 — 2026-12-06
+
+- A central mystery is optional for new stories, off by default. The premise drives the arc and each main chapter centers on its chosen lead. Chapter one can introduce the cast gradually, and a second love interest is no longer required in every chapter.
+- Review and edit the world bible before forging the love interests. Existing stories can open it in **Your cast** and edit it before completing the first main chapter. Changes do not rewrite existing character bibles, prologues or plans; regenerate the arc to use them in an open chapter.
+
 ## 0.61.5 — 2026-12-06
 
 - **Regenerate story arc** in the first open main chapter's menu replaces its arc and chapter plans together. Earlier chapters, the prologue, cast and world stay unchanged. The same rewind safeguards as chapter regeneration apply.

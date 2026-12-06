@@ -290,6 +290,7 @@ export interface World {
   language: string;
   createdAt: string;
   setting: string;
+  mysteryEnabled?: boolean;
   mystery: { question: string; truth: string; pieces: Record<LiId, { piece: string; reasonToHide: string }> };
   web: WebRow[];
   openingSituation: string;
@@ -2202,10 +2203,18 @@ export type PlayerBibleRequest =
   | { source: "persona" }
   | { source: "quiz"; name?: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; kinks?: string };
 
+/** Explicit spoiler-gated world-bible review, separate from WorldView. */
+export type WorldBible = Pick<World, "premise" | "setting" | "openingSituation" | "mystery" | "web"> & {
+  mysteryEnabled: boolean;
+};
+export type WorldBibleReview = { bible: WorldBible; editable: boolean; awaitingReview: boolean };
+
 /** POST /runs {setup}. Limits: premise ≤2000, traits ≤5, goal ≤300, notes ≤500, banned phrases ≤2000, 2–5 LIs. */
 export interface SetupInput {
   title?: string;
   premise: string;
+  mysteryEnabled?: boolean;
+  reviewWorld?: boolean;
   language: string;
   writingStyle?: string;
   bannedPhrases?: string;

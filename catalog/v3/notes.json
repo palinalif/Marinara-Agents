@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.61.6",
+          "date": "2026-12-06",
+          "notes": "- A central mystery is optional for new stories, off by default. The premise drives the arc and each main chapter centers on its chosen lead. Chapter one can introduce the cast gradually, and a second love interest is no longer required in every chapter.\n- Review and edit the world bible before forging the love interests. Existing stories can open it in **Your cast** and edit it before completing the first main chapter. Changes do not rewrite existing character bibles, prologues or plans; regenerate the arc to use them in an open chapter.",
+          "highlight": false
+        },
+        {
           "version": "0.61.5",
           "date": "2026-12-06",
           "notes": "- **Regenerate story arc** in the first open main chapter's menu replaces its arc and chapter plans together. Earlier chapters, the prologue, cast and world stay unchanged. The same rewind safeguards as chapter regeneration apply.\n- **Copy log** in the reader's Backlog copies the lines read, including speaker names and thoughts. If the browser blocks clipboard access, the text is available to copy manually.",
@@ -833,12 +839,6 @@
           "version": "0.57.0",
           "date": "2026-12-02",
           "notes": "- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.\n- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.\n- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.",
-          "highlight": true
-        },
-        {
-          "version": "0.56.0",
-          "date": "2026-12-02",
-          "notes": "- Sound cues, a new switch in setup and Settings → Audio: scenes can mark a sound in the narration, like [rain against the window], and it plays as a sound effect when its line appears. Each new sound is 1 generation on your music connection or the Engine's default, kept for reuse. Settings → Audio → Levels has a Sound effects slider.\n- Goodnight on Home, from affection rank 5: the love interest on Home talks you to sleep, about six minutes in which only he speaks. One a night (1 call). It is voiced with voices on, plays its sounds with Sound cues and drives your toys with Haptics; otherwise it is a message to read.\n- Rough day? is now Rough day, and holds the Caring message on days the period tracker marks.\n- A love interest who joins mid-story gets a welcome banner in Wish (1 background call): two 5★s, two 4★s and four 3★s, all theirs, with a pity count of its own. It is live for 14 days, then moves to Echoes.",
           "highlight": true
         }
       ]

@@ -59,6 +59,7 @@ import { FACES, type Face } from "../shared/faces";
 import { PlayerBibleEmpty } from "./CreatePlayerBible";
 import { TextField } from "./setup/parts";
 import { SaveBar } from "./settings/ContentSettings";
+import { WorldBibleEditor } from "./WorldBibleEditor";
 
 const FACE_LABELS: Record<Face, string> = {
   tender: "ui.otomeForge.reader.faceTender",
@@ -172,6 +173,7 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
   const nameOfStep = (step: ForgeStep): string => {
     if (step.id === PLAYER_BIBLE_STEP) return t("ui.otomeForge.setup.forgeStepPlayerBible");
     if (step.id === "world-plan") return t("ui.otomeForge.setup.forgeStepWorld");
+    if (step.id === "world-review") return t("ui.otomeForge.setup.worldBibleReview");
     if (step.id === "paint:player") return t("ui.otomeForge.setup.forgeStepPaintPlayer");
     const [kind, li] = step.id.split(":");
     const name = people.find((item) => item.id === li)?.name ?? li ?? "";
@@ -576,6 +578,19 @@ export function ForgeProgress({ runKey, onOpenBible, onBegin }: ForgeProgressPro
       </div>
 
       {ready ? null : stepsSection}
+      {ready ||
+      (steps.some((step) => step.id === "world-plan" && step.state === "done") &&
+        steps.some((step) => step.id === "world-review" && step.state === "waiting-consent")) ? (
+        <WorldBibleEditor
+          key={runKey}
+          runKey={runKey}
+          awaitingReview={!ready}
+          onSaved={(forge) => {
+            applyForge(forge);
+            void run.refetch();
+          }}
+        />
+      ) : null}
       {paintOffer}
       {errorAlert("offer")}
       {ready ? <CastList view={view} steps={steps} playerPaint={playerPaint} onOpenBible={onOpenBible} /> : null}

@@ -12,8 +12,7 @@
 // Confrontation, or a Closer with the Lead in it: #1938; 0.19.1: none when the chapter does not build to one, except a
 // story arc's last, which carries its big event) as the second-to-last or last node, the other kind after the last two
 // climaxes were alike (requiredClimax; 0.51.0: counted over main and route chapters together, in the order planned), at
-// most two CG nodes, the Lead and the Foil each in at least one node (#2627: a cast of one has no Foil), every love
-// interest in chapter 1,
+// most two CG nodes, the Lead and any optional Foil each in at least one node,
 // an off-screen line for each absent one, no tag for a Line, and conflict seeds that never repeat that love interest's
 // last two kinds of angst, counting the seeds planted earlier in the same plan (at most one open misunderstanding
 // each, resolved within two chapters). A failed check is the generation core's one repair turn. A side-with mark
@@ -182,7 +181,7 @@ export interface PlanContext {
   /** Every love interest, in cast order. */
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;
   state: RunState;
-  world: Pick<World, "content">;
+  world: Pick<World, "content" | "mysteryEnabled">;
   number: number;
   lead: LiId;
   /**
@@ -388,7 +387,8 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
   const ids = units.map((unit) => unit.id);
   // #2627: with one love interest there is no Foil, and none is asked for.
   const foil = units.length === 1 ? null : resolveLi(units, reply.foil);
-  if (units.length > 1 && (!foil || foil === lead)) return "foil must be the id of a love interest other than the Lead";
+  if (units.length > 1 && reply.foil && (!foil || foil === lead))
+    return "foil must be the id of a love interest other than the Lead";
   if (reply.nodes.length < NODES_MIN || reply.nodes.length > NODES_MAX) {
     return `the chapter needs ${NODES_MIN} to ${NODES_MAX} nodes, not ${reply.nodes.length}`;
   }
@@ -423,14 +423,10 @@ export function normalizeChapterPlan(reply: ChapterPlanReply, context: PlanConte
       return `this chapter brings ${debut} in: one node must hold them beside another love interest`;
     }
   }
-  if (number === 1) {
-    const missing = ids.filter((li) => !present.has(li));
-    if (missing.length) return `chapter 1 must bring in every love interest; missing: ${missing.join(", ")}`;
-  }
   // #1980: the arc's schedule is what makes a reveal real. A scheduled chapter must place it on a node (with its holder
   // when it is a piece); a node in an unscheduled chapter is dropped, so a hallucinated early reveal cannot land; the
   // arc's last chapter carries its big event in the climax (a breathing arc's has none, so its climax is optional).
-  const scheduled = arc ? revealAt(arc, number) : undefined;
+  const scheduled = arc && context.world?.mysteryEnabled !== false ? revealAt(arc, number) : undefined;
   if (scheduled) {
     const index = typeof reply.revealNode === "number" ? reply.revealNode : -1;
     const node = nodes.find((entry) => entry.i === index);
@@ -650,8 +646,11 @@ export async function planNextChapter(
     if (oldArc && arc && arc.plannedAt <= oldArc.plannedAt) {
       arc.plannedAt = new Date(Date.parse(oldArc.plannedAt) + 1).toISOString();
     }
-    const riddle = finale || !arc ? false : riddleChapter(arc, number);
-    const judgment = riddle || finale || !arc ? null : await judgmentFor(deps.store, runId, arc, mains, number);
+    const riddle = finale || !arc || run.world.mysteryEnabled === false ? false : riddleChapter(arc, number);
+    const judgment =
+      riddle || finale || !arc || run.world.mysteryEnabled === false
+        ? null
+        : await judgmentFor(deps.store, runId, arc, mains, number);
     // #2459: the finale tells the mystery's truth if no arc has yet, nor schedules it for this very chapter.
     const truthTold =
       finale &&
