@@ -139,7 +139,7 @@ test("a love interest may be genuinely evil, a story may have real villains, and
   const kai = units.find((unit) => unit.id === KAI)!;
   const node = { i: 0, kind: "beat" as const, guide: "Kai speaks of the harbour's old wards.", cast: [KAI] };
   const EVIL =
-    "- A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.";
+    "- A love interest may be genuinely evil if their source and the story's Darkness support it; do not invent darkness or a redemption arc for an otherwise kind character.";
   const bibleText = text(bibleMessages({ world, player, member: { unit: kai }, others: [] }));
   const prompts: Record<string, string> = {
     bible: bibleText,
@@ -453,8 +453,8 @@ const STAGING_OTHERS: Record<string, string> = {
   callScene: "6a18afbe3536b981",
   confrontation: "98d4dcb630d8126e",
   closer: "676112ffee0c2bd9",
-  // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
-  bible: "b36699ace80507b4",
+  // Iteration 4: the bible receives the premise and preserves canon without requiring trauma or deceit.
+  bible: "d3e48621503e63d8",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -598,6 +598,10 @@ test("the main story reads the premise as setup; other planners keep their world
       assert.equal(text(messages).split(PREMISE).length - 1, 1, `${kind} reads the premise once`);
       assert.ok(messages[0]!.content.includes(MAIN), `${kind}: shared context`);
       assert.equal(text(messages).replace(`${MAIN}\n`, ""), text(bare), `${kind}: only the premise changes`);
+    } else if (kind === "bible") {
+      const added = `Original premise: ${PREMISE}\n`;
+      assert.ok(text(messages).includes(added), "the character bible also reads the original premise");
+      assert.equal(text(messages).replace(added, ""), text(bare));
     } else {
       assert.ok(!text(messages).includes("PREMISE-MARK"), `${kind} never reads the premise`);
       assert.deepEqual(messages, bare, `${kind} is unchanged`);
@@ -625,7 +629,9 @@ test("the main story reads the premise as setup; other planners keep their world
   );
 
   assert.ok(
-    plan.includes("Include the protagonist's role, purpose and relevant unfamiliar world terms from the premise."),
+    plan.includes(
+      "Include the protagonist's role, immediate purpose and relevant unfamiliar world terms from the premise.",
+    ),
   );
 
   // The outfit and place tag specs name no era: the bible's look, the scene's and the climaxes' place tags and the
@@ -669,4 +675,41 @@ test("the main story reads the premise as setup; other planners keep their world
   assert.ok(en["ui.otomeForge.setup.premisePlaceholder"], "the placeholder is still there");
   assert.doesNotMatch(en["ui.otomeForge.setup.premisePlaceholder"]!, /clockwork/iu);
   assert.doesNotMatch(readFileSync(join(root, "packages/otome-forge/client.js"), "utf8"), /clockwork/iu);
+});
+
+test("narrative lab iteration 4: the world and bible prompts establish the situation without playing the first encounter", () => {
+  const { world, units, player } = inputs();
+  const premise = "Ines just moved to town and is meeting two siblings for the first time.";
+  const setup = { ...world, premise, mysteryEnabled: false };
+  const cast = units.map((unit) => ({
+    unit: { ...unit, cardId: "card-" + unit.id },
+    canon: {
+      description: "Two siblings, never met Ines.",
+      personality: "Openly affectionate.",
+      backstory: "Grew up together.",
+      appearance: "Adult.",
+    },
+  }));
+  const plan = text(worldPlanMessages({ world: setup, player, cast }));
+  assert.match(plan, /starting location and immediate objective, just before the first meaningful encounter/);
+  assert.match(plan, /Do not write dialogue, introductions, invitations, relationship developments/);
+  assert.match(plan, /avoid inventing institutional procedures, metrics or obligations/);
+  assert.match(plan, /Preserve existing ties from cards and lore/);
+  assert.match(plan, /have not met unless their prior acquaintance is established/);
+  assert.ok(plan.includes(premise));
+  assert.ok(plan.includes("Two siblings, never met Ines."));
+
+  const bibleText = text(bibleMessages({ world: setup, player, member: cast[0]!, others: cast.slice(1) }));
+  assert.ok(bibleText.includes("Original premise: " + premise));
+  assert.match(bibleText, /do not invent trauma, tragedy or deception/);
+  assert.match(bibleText, /may also be completely sincere/);
+  assert.match(bibleText, /No one needs to deliberately conceal them/);
+  assert.match(bibleText, /at least one secret has revealAt.stage 4/i);
+  assert.match(bibleText, /Future arc seeds are possibilities, not memories/);
+  assert.match(bibleText, /use the established history and stance/);
+  assert.doesNotMatch(bibleText, /Before stage 4, tenderness costs|taming them is the point/);
+  const mystery = text(
+    bibleMessages({ world: { ...setup, mysteryEnabled: true }, player, member: cast[0]!, others: cast.slice(1) }),
+  );
+  assert.match(mystery, /one of them carries the piece of the mystery they hold/);
 });

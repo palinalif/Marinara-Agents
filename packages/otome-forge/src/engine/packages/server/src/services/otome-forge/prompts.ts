@@ -514,14 +514,18 @@ const CHARACTER_KNOWLEDGE_RULES = [
   "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
 ] as const;
 
+const EARLY_TENDERNESS_RULE = "Before stage 4, tenderness costs a love interest something.";
+const VILLAIN_RULE =
+  "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.";
+
 export const WRITING_RULES = [
   "Put on your I-Have-Good-Theory-Of-Mind Hat.",
   "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.",
-  "Before stage 4, tenderness costs a love interest something.",
+  EARLY_TENDERNESS_RULE,
   "A love interest wants something besides the protagonist in every chapter.",
   "Care is shown in the love interest's own register, never in borrowed comfort lines.",
   "Every cruelty has a reason the love interest believes, and the love interest keeps whatever red lines they have.",
-  "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.",
+  VILLAIN_RULE,
   // 0.38.2: the maintainer found Claude models writing every line as coded subtext and narration and plots hard to
   // follow, where Gemini wrote easy, natural dialogue. They kept the hat and asked for balance ("humans don't always
   // speak with subtext"), by editing these lines rather than adding new ones (the prompt is long already), with no
@@ -605,6 +609,7 @@ export function otomeWritingRules({
   style,
   banned,
   chapter = false,
+  bible = false,
 }: {
   story: boolean;
   style?: string;
@@ -612,12 +617,20 @@ export function otomeWritingRules({
   banned?: string;
   /** Use the lean rules for the shared chapter context, including the chapter planner. */
   chapter?: boolean;
+  /** Character bibles describe traits, not mandatory scene behavior or redemption. */
+  bible?: boolean;
 }): string {
   const own = style?.trim();
   const playerBans = parseBannedPhrases(banned).map((phrase) => JSON.stringify(phrase));
   const block = [
     "WRITING RULES",
-    ...(chapter ? CHAPTER_WRITING_RULES : WRITING_RULES).map((rule) => `- ${rule}`),
+    ...(chapter ? CHAPTER_WRITING_RULES : WRITING_RULES).map((rule) => {
+      if (bible && rule === EARLY_TENDERNESS_RULE)
+        return "- Ordinary kindness and warmth can be sincere from the beginning; the relationship stages track growing trust and closeness.";
+      if (bible && rule === VILLAIN_RULE)
+        return "- A love interest may be genuinely evil if their source and the story's Darkness support it; do not invent darkness or a redemption arc for an otherwise kind character.";
+      return `- ${rule}`;
+    }),
     ...(chapter
       ? playerBans.length
         ? [`- Avoid the player's banned phrases: ${playerBans.join("; ")}.`]
@@ -1319,13 +1332,13 @@ export function worldPlanMessages({
   const mysteryEnabled = world.mysteryEnabled !== false;
   const system = [
     mysteryEnabled
-      ? `You are the story architect of an otome game: a romance mystery in which the protagonist grows close to ${solo ? "a love interest who hides" : "several love interests, each of whom hides"} one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player never sees this plan as written.`
+      ? `You are the story architect of an otome game: a romance mystery in which the protagonist grows close to ${solo ? "a love interest who hides" : "several love interests, each of whom hides"} one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player can review this plan before the story begins.`
       : "You are the story architect of a character-driven romance visual novel. Plan a world that supports the player's premise and gives the protagonist a natural reason to meet and spend time with the cast.",
     "Reply with ONLY a JSON object of this shape:",
     '{"title": "...", "setting": "...", "mystery": {"question": "...", "truth": "..."}, "pieces": [{"li": "<love interest id>", "piece": "...", "reasonToHide": "..."}], "web": [{"a": "<love interest id>", "b": "<love interest id>", "history": "...", "stance": "allies|uneasy|rivals|enemies", "debt": "...", "secret": "..."}], "openingSituation": "..."}',
     "FIELDS",
     "- title: the story's name, 2 to 6 words.",
-    "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its relevant institutions and everyday life. Include the protagonist's role, purpose and relevant unfamiliar world terms from the premise. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
+    "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its relevant institutions and everyday life. Include the protagonist's role, immediate purpose and relevant unfamiliar world terms from the premise. Describe established circumstances; leave personal motivations to the protagonist's bible and avoid inventing institutional procedures, metrics or obligations that the premise does not need. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
     ...(mysteryEnabled
       ? [
           "- mystery.question: the question the protagonist will chase, one sentence. mystery.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told.",
@@ -1337,16 +1350,16 @@ export function worldPlanMessages({
     ...(solo
       ? []
       : [
-          "- web: one row for each pair of love interests: their established history, their stance, any debt (empty when none), and optionally a secret between them the protagonist does not know (omit it when there is none).",
+          "- web: one row for each pair of love interests: their established history, their stance, any debt (empty when none), and optionally a secret between them the protagonist does not know (omit it when there is none). Preserve existing ties from cards and lore; if no history is established, leave it unknown or brief rather than inventing a meeting or conflict.",
         ]),
-    "- openingSituation: 2 to 3 sentences: where the protagonist is when the story begins, and what has just happened.",
+    "- openingSituation: 1 to 2 sentences establishing the starting location and immediate objective, just before the first meaningful encounter. Do not write dialogue, introductions, invitations, relationship developments or a sequence of events that should happen on the page.",
     "RULES",
     `- Write every text field in ${world.language}.`,
     "- Every love interest is an adult, written as an adult, in an adult role. No school or student roles.",
-    "- Never contradict a love interest's CANONICAL CHARACTER CARD: the card wins over the premise and over this plan.",
+    "- Preserve the love interests' established identities, personalities and relationships from their CANONICAL CHARACTER CARDS and the player's LORE; follow the premise for the story's specific circumstances.",
     "- In an existing world, the mystery, the pieces and the web fit its canon: they may add what canon leaves unsaid, never contradict it. The adult rule above still holds over canon.",
     "- Keep the premise's genre, era and technology: never move the story to another period, and never add a technology or aesthetic its world does not have (in an existing world, its canon decides).",
-    "- The player's premise establishes the story's situation, protagonist's job and goals, and the cast's intended roles. Preserve these explicitly; invent only what supports them. Relationships can be cooperative, friendly, romantic or strained as the characters warrant.",
+    "- The player's premise establishes the situation, roles and goals. Preserve these explicitly; invent only what supports them. The protagonist and love interests have not met unless their prior acquaintance is established in the premise, cards or lore; do not invent shared memories, established affection or familiarity. Relationships can be cooperative, friendly, romantic or strained as the characters warrant.",
     "- Never assume the protagonist's gender: use their pronouns.",
     "- Omit an optional field rather than writing null.",
     bannedPhrasesRule(world.bannedPhrases),
@@ -1423,22 +1436,24 @@ export function bibleMessages({
     "Reply with ONLY a JSON object of this shape:",
     bibleShape(intimacy),
     "FIELDS",
-    "- publicFace: how the world sees them. archetype: their type in a few words. subversion: how they break it.",
-    "- wound: the old hurt. ghost: the event behind it. lie: the false belief they live by. want: what they chase. need: what would heal them. fear: what they dread.",
-    "- mask.presents: the face they show, which may hide something kinder or something worse; mask.tells: 3 to 5 small behaviours that betray what is under it. trueSelf.is and showsWhen: who they are, and the moments it shows.",
+    "- publicFace: how the world sees them. archetype: their type in a few words. subversion: what makes them distinct, if anything; do not manufacture a contradiction to their established personality.",
+    "- wound: an established hurt or ordinary vulnerability. ghost: its background, if any. lie: a mistaken belief, if any. want: what they seek for themselves. need: what would help them grow. fear: what they worry about. Leave inapplicable fields empty; do not invent trauma, tragedy or deception just to fill a field.",
+    "- mask.presents: the face they show, which may hide something kinder or something worse; it may also be completely sincere. mask.tells: 3 to 5 small characteristic behaviors, not necessarily signs of concealment. trueSelf.is and showsWhen: their personality and when different aspects of it show.",
     "- moralCode: the code they live by, true to who they are: firm for a good person, far looser for a bad one, or none at all. redLines: what that code forbids them, if anything ([] when nothing does). darkness.kinds: the kinds of darkness in them, as dark as the card or archetype makes them within this story's Darkness, never softened: what they are (cruelty, a hunger for control), never a secret's events, which belong in secrets.",
-    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. never: what they never say or do. careLanguage: how they show care. angerStyle, jealousyStyle: how anger and jealousy come out.",
-    "- web: one entry for each other love interest, keyed by that love interest's exact id: shared history, stance, what is owed, and optionally a secret (omit it when there is none).",
-    `- secrets: 2 to 4, each with a short unique id, the truth, 2 to 4 tells (behaviour that hints at it without stating it), and revealAt.stage from 2 to 6. At least one secret has revealAt.stage 4 (the Wound)${world.mysteryEnabled === false ? ". These can be personal vulnerabilities rather than plot secrets." : ", and one of them carries the piece of the mystery they hold."}`,
-    '- arc: one entry for each stage "1" to "6" (Mask, Crack, Pull, Wound, Reckoning, Bond): wantsFromHer is what they want from the protagonist at that stage, whatever the protagonist\'s gender; seed is a story seed for that stage.',
+    "- voice.register: how they speak, including their established dialect or accent. tics: small verbal habits of word or sound, never a way of building a line. never: what they never say or do. careLanguage: how they show care. angerStyle, jealousyStyle: how anger and jealousy come out.",
+    "- web: one entry for each other love interest, keyed by that love interest's exact id: use the established history and stance in the WORLD's ties and cards. Keep unknown history and nonexistent debts empty. Include a secret only if established; do not invent a new relationship history.",
+    `- secrets: 2 to 4, each with a short unique id, the truth, 2 to 4 tells (behaviour that hints at it without stating it), and revealAt.stage from 2 to 6. At least one secret has revealAt.stage 4 (the Wound)${world.mysteryEnabled === false ? ". These are things the protagonist can gradually learn: ordinary personal facts, interests, hopes or vulnerabilities rather than mandatory plot secrets. No one needs to deliberately conceal them." : ", and one of them carries the piece of the mystery they hold."}`,
+    '- arc: one entry for each stage "1" to "6" (Mask, Crack, Pull, Wound, Reckoning, Bond): wantsFromHer is what they want from the protagonist at that stage, whatever the protagonist\'s gender; seed is a possible future story development, never an event that has already happened. Let trust and closeness grow without changing their core personality.',
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
     "- play: how they would play a claw machine. style: one sentence. cheat: steady, nudge, extra, freeze or calculate.",
     `- hasAlternateForm: true ONLY if this love interest has a disguise, masked persona, transformation, or second form (for example a werewolf form, demon form, or secret disguise) in canon or by their concept; false for ordinary characters. When true, also include "alternateForm": {"name": "<short form name in ${world.language}>", "visualDescription": "<English only, visual-only comma-separated tags describing how this form looks>", "keepLikeness": true|false} — set keepLikeness to true if they still look like themselves under a disguise, mask, horns, or wings, or false if the form has a different face, species, or body. Omit alternateForm when hasAlternateForm is false.`,
     ...(intimacy ? [INTIMACY_FIELD] : []),
     "RULES",
     fromCard
-      ? "- Derive everything from the CANONICAL CHARACTER CARD and never contradict it: the card wins over the premise and the plan."
-      : "- Build the character from the archetype and the player's notes; subvert the archetype rather than repeat it.",
+      ? "- Use the CANONICAL CHARACTER CARD as the authority for their identity, voice and established history; never contradict it in those respects. Preserve the player's lore and the premise's specific scenario. Do not invent prior acquaintance, attraction or shared experiences with the protagonist when they are meant to meet in this story."
+      : "- Build the character from the archetype and the player's notes; make them distinctive where it fits, without forcing a twist or prior relationship with the protagonist.",
+    "- An unfamiliar protagonist is a stranger at the start: knowing their bible as an author does not mean this character knows them. Future arc seeds are possibilities, not memories.",
+    "- A warm or straightforward character can remain warm and straightforward. Keep their personal goals, interests and relationships beyond the protagonist.",
     `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
     "- role: an adult role in this world, never a school or student role (no student, pupil, schoolgirl, schoolboy, high school or teen).",
     `- pronouns: exactly ${JSON.stringify(unit.pronouns)}.`,
@@ -1447,7 +1462,7 @@ export function bibleMessages({
     `- Write every text field except look in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
     "",
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases, bible: true }),
     "",
     otomeContentContract({ world, lis: [{ name: unit.name }], kind: "planner" }),
   ].join("\n");
@@ -1462,6 +1477,7 @@ export function bibleMessages({
   const user = [
     "WORLD",
     world.setting.trim() || world.premise.trim(),
+    ...(world.setting.trim() && world.premise.trim() ? [`Original premise: ${world.premise.trim()}`] : []),
     world.mystery.question ? `The mystery: ${world.mystery.question}` : "",
     "",
     "THIS LOVE INTEREST",
@@ -1585,9 +1601,9 @@ export function playerBibleMessages({
     "FIELDS",
     "- description: who they are, in a few sentences. appearance: how they look, as the story would describe them.",
     "- personality: who they are with other people, alone and under pressure. temperament: 3 to 6 short lines on their nature: how introverted or extraverted, guarded or open, planned or spontaneous, led by head or heart, cautious or bold, even-tempered or fiery they are.",
-    "- backstory: their life before the story. traumas: old wounds that still shape them ([] when there are none). fears: what they dread.",
+    "- backstory: their life before the story as this premise establishes it. traumas: established old wounds ([] when there are none or no evidence). fears: grounded worries; leave empty if unknown. Never invent trauma, a romantic partner or a major life event to fill a field.",
     "- strengths, flaws: 1 to 5 each. likes, dislikes: small, concrete things.",
-    "- goal: what they want for themselves.",
+    "- goal: their stated goal or the immediate aim established in the premise; do not invent a hidden agenda or a dissatisfaction with their life.",
     "- love.gives: how they show love. love.wants: how they want to be loved. love.whenDrawn: how they act around someone they want. love.whenHurt: what they do when someone hurts them. love.inConflict: how they fight.",
     "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
@@ -1598,15 +1614,15 @@ export function playerBibleMessages({
       : []),
     "RULES",
     source === "persona"
-      ? "- Derive everything from THEIR PERSONA and never contradict it. Where the persona says nothing, fill the field so it fits the persona and this story."
-      : "- THE PLAYER'S ANSWERS are canon: never contradict them, and keep what the player typed in the player's own terms. Where the player left something blank, fill the field so it fits their answers and this story.",
+      ? "- Use THEIR PERSONA as a reference for their identity, personality, appearance and speech. Adapt their biography to the premise's fictional circumstances. Keep only compatible and relevant details; omit unrelated real-world workplaces, partners and affiliations unless the player establishes them as part of this story. Do not turn a contradiction into invented backstory."
+      : "- THE PLAYER'S ANSWERS are canon: never contradict them, and keep what the player typed in the player's own terms. Where the player left something blank, infer only ordinary compatible details or leave it empty; the premise defines the story's specific circumstances.",
     ...(kinks ? ["- intimacy comes from KINKS AND TURN-ONS, in the player's own terms."] : []),
     age ? `- age: exactly ${age}.` : `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
     `- Their pronouns are exactly ${JSON.stringify(player.pronouns)}: never assume a gender they do not state.`,
     `- Write every text field except look in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
     "",
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases, bible: true }),
     "",
     otomeContentContract({ world, lis: [], kind: "planner" }),
   ].join("\n");
@@ -1615,6 +1631,7 @@ export function playerBibleMessages({
     // A story already begun has its world; a new one has only the player's premise yet.
     setting ? "WORLD" : "PREMISE",
     setting || world.premise.trim() || "(none)",
+    ...(setting && world.premise.trim() ? [`Original premise: ${world.premise.trim()}`] : []),
     "",
     "THE PROTAGONIST",
     `${name} (${pronounText(player.pronouns)})`,
@@ -1673,8 +1690,8 @@ export function friendBibleMessages({
     "Reply with ONLY a JSON object of this shape:",
     FRIEND_BIBLE_SHAPE,
     "FIELDS",
-    "- howWeMet: how they and the protagonist know each other. publicFace: how the world sees them. personality: who they are, in two or three sentences.",
-    "- wound, want, need, fear: the old hurt, what they chase, what would heal them, what they dread; their own growth comes from these.",
+    "- howWeMet: how they and the protagonist know each other if established. For a truly new friend, describe the possible introduction, not a memory of an encounter that hasn't happened. publicFace: how the world sees them. personality: who they are, in two or three sentences.",
+    "- wound, want, need, fear: an established hurt or ordinary vulnerability, what they seek, what would help them grow, what they worry about. Leave inapplicable fields empty; do not invent trauma.",
     "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     '- growth: one entry for each rank "1" to "5" of the friendship: what that rank of it explores, about them and between the two of them. "5" is the finale of their story with her.',
     "- onLis: one entry for each love interest, keyed by that love interest's exact id: stance is ships (wants her with them), supports, wary or against; why is their reason, in one sentence. onHer: how they feel about her love life as a whole, for example worried, cheering her on or protective.",
@@ -1688,7 +1705,7 @@ export function friendBibleMessages({
     `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
     `- Write every text field except look and arcana in ${world.language}.`,
     "",
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases, bible: true }),
     "",
     otomeContentContract({ world, lis: lis.map((li) => ({ name: li.name })), kind: "planner" }),
   ].join("\n");

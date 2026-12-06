@@ -397,7 +397,17 @@ test("the bible call is written from the persona or the player's answers; kinks 
 
   const persona = ask({ persona: "PERSONA-TEXT" });
   assert.match(persona[0].content, /^You write the character bible of the protagonist of an otome game/u);
-  assert.match(persona[0].content, /- Derive everything from THEIR PERSONA and never contradict it\./u);
+  assert.match(
+    persona[0].content,
+    /Use THEIR PERSONA as a reference for their identity, personality, appearance and speech/u,
+  );
+  assert.match(
+    persona[0].content,
+    /omit unrelated real-world workplaces, partners and affiliations unless the player establishes them/u,
+  );
+  assert.match(persona[0].content, /Never invent trauma, a romantic partner or a major life event/u);
+  assert.doesNotMatch(persona[0].content, /Before stage 4, tenderness costs|taming them is the point/u);
+  assert.ok(persona[1].content.includes("Original premise: " + story.premise));
   assert.match(persona[0].content, /- age: a whole number, 18 or older\. They are an adult, always\./u);
   assert.match(
     persona[0].content,

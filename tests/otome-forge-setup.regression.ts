@@ -1944,7 +1944,10 @@ test("narrative lab: a new world can omit mystery and waits for explicit bible r
   assert.equal(calls.length, 3, "resuming generates the love interest once");
   assert.match(text(calls[2]!.messages), /A town with a bakery and a music shop\./);
   assert.doesNotMatch(text(calls[2]!.messages), /Their piece of the mystery:|carries the piece of the mystery/);
-  assert.match(text(calls[2]!.messages), /personal vulnerabilities rather than plot secrets/);
+  assert.match(
+    text(calls[2]!.messages),
+    /ordinary personal facts, interests, hopes or vulnerabilities rather than mandatory plot secrets/,
+  );
   assert.equal((await call("GET", path, {}, runKey)).body.awaitingReview, false);
   await store.mutateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => ({
     ...state,

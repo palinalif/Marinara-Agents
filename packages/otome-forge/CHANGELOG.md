@@ -1,5 +1,11 @@
 # Otome Hearth release notes
 
+## 0.61.7 — 2026-12-06
+
+- World plans establish the starting location and objective without scripting the first encounters. They keep established relationships and avoid inventing prior acquaintance or unnecessary obligations.
+- Character bibles preserve authored personalities and speech, and can describe sincere, ordinary characters without inventing trauma or deception. The relationship stages and mystery option are unchanged.
+- Protagonist bibles adapt persona biographies to the story's premise and omit unrelated real-world details.
+
 ## 0.61.6 — 2026-12-06
 
 - A central mystery is optional for new stories, off by default. The premise drives the arc and each main chapter centers on its chosen lead. Chapter one can introduce the cast gradually, and a second love interest is no longer required in every chapter.

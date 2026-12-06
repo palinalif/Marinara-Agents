@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.61.7",
+          "date": "2026-12-06",
+          "notes": "- World plans establish the starting location and objective without scripting the first encounters. They keep established relationships and avoid inventing prior acquaintance or unnecessary obligations.\n- Character bibles preserve authored personalities and speech, and can describe sincere, ordinary characters without inventing trauma or deception. The relationship stages and mystery option are unchanged.\n- Protagonist bibles adapt persona biographies to the story's premise and omit unrelated real-world details.",
+          "highlight": false
+        },
+        {
           "version": "0.61.6",
           "date": "2026-12-06",
           "notes": "- A central mystery is optional for new stories, off by default. The premise drives the arc and each main chapter centers on its chosen lead. Chapter one can introduce the cast gradually, and a second love interest is no longer required in every chapter.\n- Review and edit the world bible before forging the love interests. Existing stories can open it in **Your cast** and edit it before completing the first main chapter. Changes do not rewrite existing character bibles, prologues or plans; regenerate the arc to use them in an open chapter.",
@@ -834,12 +840,6 @@
           "date": "2026-12-03",
           "notes": "- When a provider refuses something you asked for, for example because your credit balance is too low, the message now names the connection (Story, Planning, Messages, Memory, Image prompts, or Image for a look being painted) and gives the provider's own reason, instead of \"Something went wrong\". Work that runs on its own, such as the Caring message, still fails quietly.",
           "highlight": false
-        },
-        {
-          "version": "0.57.0",
-          "date": "2026-12-02",
-          "notes": "- Home has a guide. The question mark beside your Starlight walks you through every button on Home and in the menu, one at a time: tap anywhere outside its box, or press Next, to go on.\n- The Home button at the top is just a house now, with no name beside it: its colour shows which love interest is on Home.\n- When an arc ends, its choices for the next arc show on the Story screen even while a side story is still open, such as a Wardrobe look's first-wear scene or a Memory from the Album. So do End the Story and Read the epilogue. Only an unfinished main chapter holds them back.",
-          "highlight": true
         }
       ]
     },
