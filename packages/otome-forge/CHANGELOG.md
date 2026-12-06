@@ -1,5 +1,10 @@
 # Otome Hearth release notes
 
+## 0.61.5 — 2026-12-06
+
+- **Regenerate story arc** in the first open main chapter's menu replaces its arc and chapter plans together. Earlier chapters, the prologue, cast and world stay unchanged. The same rewind safeguards as chapter regeneration apply.
+- **Copy log** in the reader's Backlog copies the lines read, including speaker names and thoughts. If the browser blocks clipboard access, the text is available to copy manually.
+
 ## 0.61.4 — 2026-12-06
 
 - Open main chapters have a **Regenerate chapter** action on the chapter card. It writes a new plan within the existing arc, using the same lead, and takes back the chapter's recorded choices, progress and rewards. The world, cast and earlier chapters are kept. Finished chapters and chapters whose effects cannot safely be undone are excluded.

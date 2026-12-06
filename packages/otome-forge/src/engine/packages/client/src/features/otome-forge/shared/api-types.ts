@@ -1813,6 +1813,8 @@ export interface StoryChapterEntry {
 export interface OpenStoryEntry extends StoryChapterEntry {
   /** The plan revision offered for regeneration. Only open, ordinary main chapters support this. */
   regenerate?: string;
+  /** Arc revision offered only on its first open main chapter. */
+  regenerateArc?: string;
   /** The kind of the Wish item whose own story this is (a Memory's, a Moment's, a look's first wear). */
   item?: ItemKind;
 }

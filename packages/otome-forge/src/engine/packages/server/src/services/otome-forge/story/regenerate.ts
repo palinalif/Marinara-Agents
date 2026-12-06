@@ -1,4 +1,4 @@
-// Replace an open main chapter without changing its world, cast or arc.
+// Replace an open main chapter without changing its world or cast; optionally replace its unplayed arc too.
 // Plan first; only then record a durable replacement intent. The state marker makes
 // finishing that intent after a restart idempotent, even if the state write landed.
 import type {
@@ -6,10 +6,13 @@ import type {
   Chapter,
   RunState,
   StateUndo,
+  StoryArc,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { OtomeForgeError, type RouteDeps } from "../http.js";
-import { beatId, chapterId, mainChapterNumber, runDocTarget, stateId } from "../ids.js";
+import { arcId, beatId, chapterId, mainChapterNumber, runDocTarget, stateId } from "../ids.js";
 import { readRun, normalizeState } from "../schemas/state.js";
+import { normalizeArc } from "../schemas/story-arc.js";
+import { listArcs } from "./arc.js";
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
 import { redoUndo, revertUndo, rewriteBlock, stateUndo } from "./rewrite-undo.js";
 import { readBeat } from "./canon.js";
@@ -25,6 +28,7 @@ export interface Regeneration {
   chapter: Chapter;
   original: RunState;
   state: RunState;
+  arc?: StoryArc;
 }
 
 /** Take back the recorded effects of every played scene, newest first. No guesswork for old or irreversible saves. */
@@ -75,6 +79,7 @@ export async function prepareRegeneration(
   runId: string,
   key: string,
   revision: string,
+  arcRevision?: string,
 ): Promise<Regeneration> {
   // A retry of an interrupted commit finishes it first; its old revision is now stale.
   await resumeRegeneration(deps, runId);
@@ -108,9 +113,27 @@ export async function prepareRegeneration(
   ) {
     throw blocked("Another chapter depends on this one or is still open.");
   }
+  let arc: StoryArc | undefined;
+  if (arcRevision !== undefined) {
+    arc = (await listArcs(deps.store, runId)).at(-1);
+    if (!arc || arc.plannedAt !== arcRevision) throw changed();
+    // Only the first main chapter of the current arc may be replaced; no earlier chapter of
+    // this arc or interleaved side story can already have established its plot.
+    if (
+      arc.number !== chapter.arc ||
+      arc.from !== chapter.number ||
+      others.some(
+        (entry) =>
+          entry.plannedAt > arc!.plannedAt ||
+          (entry.kind !== "prologue" && (run.state.chapters[entry.key]?.completed ?? "") > arc!.plannedAt),
+      )
+    ) {
+      throw blocked("Only the first unfinished chapter of the current arc can regenerate its arc.");
+    }
+  }
   const beats = await Promise.all(chapter.nodes.map((_, i) => readBeat(deps.store, runId, key, i)));
   // Guard against a stored stance, eased-off beat, or old choice that lacks a safe undo.
-  return { chapter, original: run.state, state: rewindChapter(run.state, chapter, beats) };
+  return { chapter, original: run.state, state: rewindChapter(run.state, chapter, beats), ...(arc ? { arc } : {}) };
 }
 
 interface Intent {
@@ -118,6 +141,7 @@ interface Intent {
   from: string;
   count: number;
   undo: StateUndo;
+  arc?: { from: string; plan: StoryArc };
 }
 
 function intentOf(data: unknown): Intent | null {
@@ -137,7 +161,20 @@ function intentOf(data: unknown): Intent | null {
   ) {
     throw new Error("Invalid Otome chapter replacement intent");
   }
-  return { chapter, from: value.from, count: value.count!, undo: value.undo };
+  const arc = value.arc ? normalizeArc(value.arc.plan) : null;
+  if (
+    value.arc &&
+    (!arc || typeof value.arc.from !== "string" || arc.number !== chapter.arc || arc.from !== chapter.number)
+  ) {
+    throw new Error("Invalid Otome arc replacement intent");
+  }
+  return {
+    chapter,
+    from: value.from,
+    count: value.count!,
+    undo: value.undo,
+    ...(arc && value.arc ? { arc: { from: value.arc.from, plan: arc } } : {}),
+  };
 }
 
 export async function commitRegeneration(
@@ -145,12 +182,23 @@ export async function commitRegeneration(
   runId: string,
   replacement: Regeneration,
   chapter: Chapter,
+  arc?: StoryArc,
 ): Promise<Chapter> {
   const current = await deps.store.readDoc(stateId(runId), normalizeState);
   const saved = await deps.store.readDoc(chapterId(runId, chapter.key), normalizeChapter);
   if (!current || !same(current, replacement.original) || saved?.plannedAt !== replacement.chapter.plannedAt) {
     throw changed();
   }
+  if (replacement.arc) {
+    const savedArc = await deps.store.readDoc(arcId(runId, replacement.arc.number), normalizeArc);
+    if (
+      !arc ||
+      savedArc?.plannedAt !== replacement.arc.plannedAt ||
+      arc.number !== replacement.arc.number ||
+      arc.from !== replacement.arc.from
+    )
+      throw changed();
+  } else if (arc) throw changed();
   // Once the intent is durable, finish it even if the caller disconnects. No model call happens on recovery.
   const next = {
     ...replacement.state,
@@ -171,6 +219,7 @@ export async function commitRegeneration(
     from: replacement.chapter.plannedAt,
     count: replacement.chapter.nodes.length,
     undo,
+    ...(arc && replacement.arc ? { arc: { from: replacement.arc.plannedAt, plan: arc } } : {}),
   };
   await deps.store.mutateDoc(runDocTarget("chapter-regeneration", regenerationId(runId)), intentOf, (previous) => {
     if (previous) throw changed();
@@ -185,10 +234,18 @@ export async function resumeRegeneration(deps: Pick<Deps, "store" | "art" | "run
   const id = regenerationId(runId);
   const intent = await deps.store.readDoc(id, intentOf);
   if (!intent) return;
-  const { chapter, from, count, undo } = intent;
+  const { chapter, from, count, undo, arc } = intent;
   const target = runDocTarget("chapter", chapterId(runId, chapter.key));
   const old = await deps.store.readDoc(target.id, normalizeChapter);
   if (!old || (old.plannedAt !== from && old.plannedAt !== chapter.plannedAt)) throw changed();
+  if (arc) {
+    const target = runDocTarget("arc", arcId(runId, arc.plan.number));
+    await deps.store.updateDoc(target, normalizeArc, (value) => {
+      if (value?.plannedAt === arc.plan.plannedAt) return value;
+      if (value?.plannedAt !== arc.from) throw changed();
+      return arc.plan;
+    });
+  }
   // The intent blocks other requests; foreground generation is drained before preparation. Replaying a removal is safe.
   const removed: Beat[] = [];
   for (let i = 0; i < count; i += 1) {

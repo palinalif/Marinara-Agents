@@ -250,11 +250,16 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/chapters/:key/regenerate",
     handle(async (request) => {
-      const { revision } = parseBody(z.object({ revision: z.string().min(1).max(80) }), request.body);
+      const { revision, arcRevision } = parseBody(
+        z.object({ revision: z.string().min(1).max(80), arcRevision: z.string().min(1).max(80).optional() }),
+        request.body,
+      );
       const { runId } = runParam(request);
       const key = param(request, "key");
       if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
-      return { chapter: toChapterView(await regenerateChapter(deps, runId, key, revision, debugModeOf(request))) };
+      return {
+        chapter: toChapterView(await regenerateChapter(deps, runId, key, revision, debugModeOf(request), arcRevision)),
+      };
     }, "exclusive"),
   );
 

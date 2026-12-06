@@ -609,7 +609,7 @@ export async function planNextChapter(
     // #2459: the finale ends the arc in progress, or follows the last one; it never plans an arc of its own.
     const finaleArc = finale ? (covering ?? latest ?? null) : null;
     const arcMemory =
-      covering || finale
+      (covering && !replacement?.arc) || finale
         ? null
         : await recallText(deps, runId, {
             job: "structured",
@@ -620,8 +620,12 @@ export async function planNextChapter(
             debugMode,
           });
     // #2459: a finale in a story that never had an arc (one from before arcs) is planned with none.
+    const oldArc = replacement?.arc;
+    const newcomer = oldArc?.newcomer && units.find((unit) => unit.id === oldArc.newcomer!.li);
+    if (oldArc?.choice.kind === "newcomer" && !newcomer)
+      throw new OtomeForgeError(409, "The arc's newcomer is missing.", "chapter-regenerate-blocked");
     const arc: StoryArc | null =
-      covering ??
+      (oldArc ? null : covering) ??
       finaleArc ??
       (finale
         ? null
@@ -634,13 +638,18 @@ export async function planNextChapter(
               units,
               state: run.state,
               memory: arcMemory!.text,
-              previous: arcs,
+              previous: oldArc ? arcs.filter((entry) => entry.number < oldArc.number) : arcs,
               chapters: mains,
-              number: arcs.length + 1,
+              number: oldArc?.number ?? arcs.length + 1,
               from: number,
+              ...(oldArc ? { choice: oldArc.choice.kind } : {}),
+              ...(newcomer ? { newcomer: { id: newcomer.id, name: newcomer.name } } : {}),
             },
-            { debugMode, ...(signal ? { signal } : {}), memory: arcMemory! },
+            { debugMode, ...(signal ? { signal } : {}), memory: arcMemory!, draft: !!oldArc },
           ));
+    if (oldArc && arc && arc.plannedAt <= oldArc.plannedAt) {
+      arc.plannedAt = new Date(Date.parse(oldArc.plannedAt) + 1).toISOString();
+    }
     const riddle = finale || !arc ? false : riddleChapter(arc, number);
     const judgment = riddle || finale || !arc ? null : await judgmentFor(deps.store, runId, arc, mains, number);
     // #2459: the finale tells the mystery's truth if no arc has yet, nor schedules it for this very chapter.
@@ -768,7 +777,7 @@ export async function planNextChapter(
       if (chapter.plannedAt <= replacement.chapter.plannedAt) {
         chapter.plannedAt = new Date(Date.parse(replacement.chapter.plannedAt) + 1).toISOString();
       }
-      return commitRegeneration(deps, runId, replacement, chapter);
+      return commitRegeneration(deps, runId, replacement, chapter, oldArc ? arc! : undefined);
     }
     const saved = await deps.store.mutateDoc(
       runDocTarget("chapter", chapterId(runId, key)),
@@ -791,18 +800,19 @@ export async function planNextChapter(
   return replacement ? generate() : readOrGenerate(runId, read, generate);
 }
 
-/** Regenerate only the latest ordinary, unfinished main chapter. The existing arc and cast are kept. */
+/** Regenerate the latest unfinished main chapter; optionally draft its arc before the new chapter. */
 export async function regenerateChapter(
   deps: ChapterDeps,
   runId: string,
   key: string,
   revision: string,
   debugMode: boolean,
+  arcRevision?: string,
 ) {
   return cancellable(deps, runId, (signal) =>
     runForeground(runId, async () => {
       signal?.throwIfAborted();
-      const replacement = await prepareRegeneration(deps, runId, key, revision);
+      const replacement = await prepareRegeneration(deps, runId, key, revision, arcRevision);
       return planNextChapter(deps, runId, replacement.chapter.lead, { debugMode, signal, replacement });
     }),
   );
@@ -1008,7 +1018,14 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
       return {
         ...entryOf(chapter),
         ...(item ? { item: item.kind } : {}),
-        ...(chapter.kind === "main" && !chapter.ending && chapter.arc != null ? { regenerate: chapter.plannedAt } : {}),
+        ...(chapter.kind === "main" && !chapter.ending && chapter.arc != null
+          ? {
+              regenerate: chapter.plannedAt,
+              ...(current && current.number === chapter.arc && current.from === chapter.number && arcReading === 0
+                ? { regenerateArc: current.plannedAt }
+                : {}),
+            }
+          : {}),
       };
     }),
     next:

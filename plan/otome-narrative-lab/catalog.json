@@ -15,7 +15,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.61.4",
+        "version": "0.61.5",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -73,13 +73,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "69e67b63c28392dcd934d63600ede79a3a3d497bf98e0d716505cc0fe8bf6314",
-            "bytes": 975275
+            "sha256": "f66a93d40438d8e01e640cd9a8727e5b667c445ab4333bdc89f689c4b8597c82",
+            "bytes": 976866
           },
           {
             "path": "client.js",
-            "sha256": "7d6d35fe8c9b6be382a1ab68e10f1d627a115810d73b226a36e679d165a816f2",
-            "bytes": 1732388
+            "sha256": "99f7924b377e3df04d312df68fea12bf6498f37b5afbfa3cc93ea624415de495",
+            "bytes": 1734841
           },
           {
             "path": "otome-hearth-icon.png",
@@ -208,9 +208,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/palinalif/Marinara-Agents/feature/otome-narrative-lab/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/palinalif/Marinara-Agents/feature/otome-narrative-lab/artifacts/otome-forge-0.61.4.zip",
-        "sha256": "fe1d5c5c842c09e5448fa6f80f5e50bc4969abb9af8ca0530b1aa8bd405e8a9d",
-        "bytes": 3779911
+        "url": "https://raw.githubusercontent.com/palinalif/Marinara-Agents/feature/otome-narrative-lab/artifacts/otome-forge-0.61.5.zip",
+        "sha256": "195e340706a0ed363b7a0ef5a29c5e441d756c00060cf8b40298f775c0dd54bc",
+        "bytes": 3783955
       },
       "documentationUrl": "https://github.com/palinalif/Marinara-Agents/blob/feature/otome-narrative-lab/packages/otome-forge/README.md"
     }

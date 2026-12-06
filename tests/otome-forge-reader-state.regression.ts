@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { voiceCacheKey } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/audio.ts";
 import {
+  backlogText,
   buildTimeline,
   cgOnLine,
   confrontationBeat,
@@ -25,6 +26,7 @@ import {
   stageLooks,
   sumGrants,
   voiceOf,
+  type ReaderLine,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/lib/reader-state.ts";
 import type {
   BeatView,
@@ -520,4 +522,30 @@ test("#2509: the stage keeps the chapter's last scene looks until this scene's a
   // Another chapter's (main-10 is not main-1), or no read yet: Home looks.
   assert.equal(stageLooks(answered("run-a:main-10/0r0", { kai: suit }), "run-a:main-1/0r0", prefix), undefined);
   assert.equal(stageLooks(null, "run-a:main-1/0r0", prefix), undefined);
+});
+
+test("Copy log exports exactly the backlog's read lines in order, with speakers and thoughts", () => {
+  const lines: ReaderLine[] = [
+    { kind: "segment", main: 0, segment: { speaker: "", text: "Rain on the dome." } },
+    { kind: "segment", main: 1, segment: { speaker: "Ilvar", text: "You came back." } },
+    { kind: "segment", main: 2, segment: { speaker: "", thought: true, text: "I shouldn't have." } },
+    { kind: "selection", main: 2, segment: { speaker: "Mira", text: "I did." } },
+    { kind: "branch", main: 2, segment: { speaker: "The Warden", thought: true, text: "Interesting." } },
+    { kind: "aftermath", main: 3, segment: { speaker: "", text: "internal marker" } },
+  ];
+  assert.equal(
+    backlogText(lines, LIS, "Mira", {
+      aftermath: "The moment passes.",
+      yourThought: "Your thoughts",
+      thinking: "thinking",
+    }),
+    [
+      "Rain on the dome.",
+      "Ilvar Thorne: You came back.",
+      "Your thoughts: I shouldn't have.",
+      "Mira: I did.",
+      "The Warden · thinking: Interesting.",
+      "The moment passes.",
+    ].join("\n\n"),
+  );
 });
