@@ -55,8 +55,8 @@
 //     story prompts' own (briefRule is P20's too)
 //   upsetLine: #2156, the protagonist upset with him, beside his card or bible in P5, P6, P12, P12c, P10, P11 and P17
 //     only (never Home, a date's plan or scenes, Read Me, Read Him or the banners)
-//   plannerPremise: the player's premise line, in the planners only (the arc planner, P5, P10, P11, P21 and the extra
-//     story plan); the other story prompts read the setting alone (P2, P14 and P20 send the premise their own way)
+//   mainPremise: the player's original premise in the arc planner and shared main-chapter context (P5, P6, P12, P12c);
+//     plannerPremise: world-only premise for route, repair, Character Story and extra story planners
 //   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); 0.51.0: with the player's survey of the arc before it
 //     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
 //     the arc's writers, which storyContext sends with every chapter call of that arc
@@ -379,7 +379,7 @@ import {
   revealAt,
 } from "./schemas/story-arc.js";
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX } from "./schemas/unit.js";
-import { type CastMember, castOf } from "./setup/cast.js";
+import { type CastMember, type SceneVoice, castOf } from "./setup/cast.js";
 import type { ArcPlanInput as StoryArcPlanInput } from "./story/arc.js";
 import {
   ANGST_TYPES,
@@ -508,14 +508,24 @@ export function aboutLine(player: Pick<Player, "about" | "bible">): string {
 
 // ── The writing rules, the banned phrases and the pacing line ──
 
+const CHARACTER_KNOWLEDGE_RULES = [
+  "The protagonist knows only what the story has shown them and what their own persona would know.",
+  "A card or bible is for writing a character, never what the protagonist knows: a love interest's past, body, habits, powers, and words for their world reach the protagonist only on the page, when they are told, see it, or find it out. Until then the protagonist does not understand them, and nobody talks to the protagonist as if they do.",
+  "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
+] as const;
+
+const EARLY_TENDERNESS_RULE = "Before stage 4, tenderness costs a love interest something.";
+const VILLAIN_RULE =
+  "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.";
+
 export const WRITING_RULES = [
   "Put on your I-Have-Good-Theory-Of-Mind Hat.",
   "An open grievance stays open until a scene resolves it, and until then it shows in how its holder treats the other.",
-  "Before stage 4, tenderness costs a love interest something.",
+  EARLY_TENDERNESS_RULE,
   "A love interest wants something besides the protagonist in every chapter.",
   "Care is shown in the love interest's own register, never in borrowed comfort lines.",
   "Every cruelty has a reason the love interest believes, and the love interest keeps whatever red lines they have.",
-  "A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.",
+  VILLAIN_RULE,
   // 0.38.2: the maintainer found Claude models writing every line as coded subtext and narration and plots hard to
   // follow, where Gemini wrote easy, natural dialogue. They kept the hat and asked for balance ("humans don't always
   // speak with subtext"), by editing these lines rather than adding new ones (the prompt is long already), with no
@@ -555,9 +565,7 @@ export const WRITING_RULES = [
   "All characters, player included, can change; for better, or worse.",
   "Character change must be earned and consistent with established identity and canonical character cards; it is not automatic redemption or a replacement personality.",
   "Falling for the protagonist does not make a monster good or secretly kind at once; as affection grows and they come to know the protagonist, they may become a better partner to them, in their own way.",
-  "The protagonist knows only what the story has shown them and what their own persona would know.",
-  "A card or bible is for writing a character, never what the protagonist knows: a love interest's past, body, habits, powers, and words for their world reach the protagonist only on the page, when they are told, see it, or find it out. Until then the protagonist does not understand them, and nobody talks to the protagonist as if they do.",
-  "When the story is set in an existing world from a game, book, film or show, keep to its canon: its places, peoples, characters, powers, history and terms. Never rename, replace, or reinvent them.",
+  ...CHARACTER_KNOWLEDGE_RULES,
 ] as const;
 
 // 0.38.2 (the maintainer's ask, folded into their pacing line): twists need build-up too, and the plot makes sense.
@@ -577,6 +585,20 @@ export function bannedPhrasesRule(own?: string): string {
 /** The banned-phrases line on its own, for prompts that write prose but no story (premise, world plan). */
 export const BANNED_PHRASES_RULE = bannedPhrasesRule();
 
+// Experiment in the chapter planner/narrator's shared context only. Keep the game mechanics and content/knowledge
+// contracts intact; other prompt families still use WRITING_RULES.
+const CHAPTER_WRITING_RULES = [
+  "Write a clear, engaging visual novel. Establish who is present, what is happening and why it matters as the protagonist learns about the situation.",
+  "Introduce characters when they first meet. Ground familiarity in their established history or what has happened on the page.",
+  "Keep each character's distinctive voice, personality and motivations. Let conversation and subtext arise naturally, with enough context for the reader to understand what people mean.",
+  "Keep the relationship stage, each character's own goals and moral limits, and how unresolved grievances affect their behavior until a scene resolves them.",
+  "All characters, player included, can change; for better, or worse.",
+  "Character change must be earned and consistent with established identity and canonical character cards; it is not automatic redemption or a replacement personality.",
+  "A love interest may be genuinely evil, as dark as the story's Darkness allows; affection alone does not change their nature.",
+  ...CHARACTER_KNOWLEDGE_RULES,
+  "Keep the choices already made. Build emotional payoffs and twists from events the reader has seen.",
+] as const;
+
 /**
  * The WRITING RULES block. `story: true` (every prompt that writes story or a character's words) puts the kit's
  * knowledge boundary first; planners pass false. `style` is the player's own instructions for how the story is
@@ -586,17 +608,34 @@ export function otomeWritingRules({
   story,
   style,
   banned,
+  chapter = false,
+  bible = false,
 }: {
   story: boolean;
   style?: string;
   /** The player's own banned phrases as typed (Settings → Content), added to the built-in list. */
   banned?: string;
+  /** Use the lean rules for the shared chapter context, including the chapter planner. */
+  chapter?: boolean;
+  /** Character bibles describe traits, not mandatory scene behavior or redemption. */
+  bible?: boolean;
 }): string {
   const own = style?.trim();
+  const playerBans = parseBannedPhrases(banned).map((phrase) => JSON.stringify(phrase));
   const block = [
     "WRITING RULES",
-    ...WRITING_RULES.map((rule) => `- ${rule}`),
-    bannedPhrasesRule(banned),
+    ...(chapter ? CHAPTER_WRITING_RULES : WRITING_RULES).map((rule) => {
+      if (bible && rule === EARLY_TENDERNESS_RULE)
+        return "- Ordinary kindness and warmth can be sincere from the beginning; the relationship stages track growing trust and closeness.";
+      if (bible && rule === VILLAIN_RULE)
+        return "- A love interest may be genuinely evil if their source and the story's Darkness support it; do not invent darkness or a redemption arc for an otherwise kind character.";
+      return `- ${rule}`;
+    }),
+    ...(chapter
+      ? playerBans.length
+        ? [`- Avoid the player's banned phrases: ${playerBans.join("; ")}.`]
+        : []
+      : [bannedPhrasesRule(banned)]),
     ...(own
       ? [
           "",
@@ -1251,16 +1290,20 @@ const contractPeople = (cast: readonly CastMember[]) => cast.map(({ unit }) => (
 
 // ── P1: premise suggestion (structured, 0.9, 600 tokens) ──
 
-export function premiseMessages(language: string): OtomeMessage[] {
+export function premiseMessages(language: string, mysteryEnabled = true): OtomeMessage[] {
   return [
     {
       role: "system",
       content: [
-        "You write premises for an otome game: a romance mystery in which the player's protagonist meets several love interests, each hiding one piece of a central secret.",
+        mysteryEnabled
+          ? "You write premises for an otome game: a romance mystery in which the player's protagonist meets several love interests, each hiding one piece of a central secret."
+          : "You write premises for an otome game: a character-driven romance in which the protagonist meets several love interests.",
         'Reply with ONLY a JSON object: {"premise": "..."}',
         "RULES",
         `- 3 to 5 sentences, written in ${language}.`,
-        "- An original setting and situation with a romance-mystery hook: something is wrong, someone is hiding it, and the protagonist is about to be drawn in.",
+        mysteryEnabled
+          ? "- An original setting and situation with a romance-mystery hook: something is wrong, someone is hiding it, and the protagonist is about to be drawn in."
+          : "- An original setting and situation that give the protagonist a natural reason to spend time with the love interests.",
         "- No real people.",
         "- Everyone in it is an adult. No school settings and no students.",
         "- Leave the love interests unnamed: the player brings the cast.",
@@ -1286,28 +1329,37 @@ export function worldPlanMessages({
 }): OtomeMessage[] {
   // #2627: a cast of one has no pairs, so no web row is asked for (the maintainer's approved wording).
   const solo = cast.length === 1;
+  const mysteryEnabled = world.mysteryEnabled !== false;
   const system = [
-    `You are the story architect of an otome game: a romance mystery in which the protagonist grows close to ${solo ? "a love interest who hides" : "several love interests, each of whom hides"} one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player never sees this plan as written.`,
+    mysteryEnabled
+      ? `You are the story architect of an otome game: a romance mystery in which the protagonist grows close to ${solo ? "a love interest who hides" : "several love interests, each of whom hides"} one piece of a central secret. You plan the hidden truth the story will reveal slowly. The player can review this plan before the story begins.`
+      : "You are the story architect of a character-driven romance visual novel. Plan a world that supports the player's premise and gives the protagonist a natural reason to meet and spend time with the cast.",
     "Reply with ONLY a JSON object of this shape:",
     '{"title": "...", "setting": "...", "mystery": {"question": "...", "truth": "..."}, "pieces": [{"li": "<love interest id>", "piece": "...", "reasonToHide": "..."}], "web": [{"a": "<love interest id>", "b": "<love interest id>", "history": "...", "stance": "allies|uneasy|rivals|enemies", "debt": "...", "secret": "..."}], "openingSituation": "..."}',
     "FIELDS",
     "- title: the story's name, 2 to 6 words.",
-    "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
-    "- mystery.question: the question the protagonist will chase, one sentence. mystery.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told.",
-    "- pieces: exactly one per love interest, with that love interest's exact id. piece: the part of the truth that love interest holds. reasonToHide: that love interest's own reason to keep it from the protagonist.",
+    "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its relevant institutions and everyday life. Include the protagonist's role, immediate purpose and relevant unfamiliar world terms from the premise. Describe established circumstances; leave personal motivations to the protagonist's bible and avoid inventing institutional procedures, metrics or obligations that the premise does not need. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
+    ...(mysteryEnabled
+      ? [
+          "- mystery.question: the question the protagonist will chase, one sentence. mystery.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told.",
+          "- pieces: exactly one per love interest, with that love interest's exact id. piece: the part of the truth that love interest holds. reasonToHide: that love interest's own reason to keep it from the protagonist.",
+        ]
+      : [
+          '- A central mystery is turned off. Set mystery to {"question":"","truth":""} and pieces to []. The story develops through the characters and their everyday goals.',
+        ]),
     ...(solo
       ? []
       : [
-          "- web: one row for each pair of love interests: their shared history, their stance, what one owes the other, and optionally a secret between them the protagonist does not know (omit it when there is none).",
+          "- web: one row for each pair of love interests: their established history, their stance, any debt (empty when none), and optionally a secret between them the protagonist does not know (omit it when there is none). Preserve existing ties from cards and lore; if no history is established, leave it unknown or brief rather than inventing a meeting or conflict.",
         ]),
-    "- openingSituation: 2 to 3 sentences: where the protagonist is when the story begins, and what has just happened.",
+    "- openingSituation: 1 to 2 sentences establishing the starting location and immediate objective, just before the first meaningful encounter. Do not write dialogue, introductions, invitations, relationship developments or a sequence of events that should happen on the page.",
     "RULES",
     `- Write every text field in ${world.language}.`,
     "- Every love interest is an adult, written as an adult, in an adult role. No school or student roles.",
-    "- Never contradict a love interest's CANONICAL CHARACTER CARD: the card wins over the premise and over this plan.",
+    "- Preserve the love interests' established identities, personalities and relationships from their CANONICAL CHARACTER CARDS and the player's LORE; follow the premise for the story's specific circumstances.",
     "- In an existing world, the mystery, the pieces and the web fit its canon: they may add what canon leaves unsaid, never contradict it. The adult rule above still holds over canon.",
     "- Keep the premise's genre, era and technology: never move the story to another period, and never add a technology or aesthetic its world does not have (in an existing world, its canon decides).",
-    "- The love interests' goals compete with the protagonist's own goal.",
+    "- The player's premise establishes the situation, roles and goals. Preserve these explicitly; invent only what supports them. The protagonist and love interests have not met unless their prior acquaintance is established in the premise, cards or lore; do not invent shared memories, established affection or familiarity. Relationships can be cooperative, friendly, romantic or strained as the characters warrant.",
     "- Never assume the protagonist's gender: use their pronouns.",
     "- Omit an optional field rather than writing null.",
     bannedPhrasesRule(world.bannedPhrases),
@@ -1384,22 +1436,24 @@ export function bibleMessages({
     "Reply with ONLY a JSON object of this shape:",
     bibleShape(intimacy),
     "FIELDS",
-    "- publicFace: how the world sees them. archetype: their type in a few words. subversion: how they break it.",
-    "- wound: the old hurt. ghost: the event behind it. lie: the false belief they live by. want: what they chase. need: what would heal them. fear: what they dread.",
-    "- mask.presents: the face they show, which may hide something kinder or something worse; mask.tells: 3 to 5 small behaviours that betray what is under it. trueSelf.is and showsWhen: who they are, and the moments it shows.",
+    "- publicFace: how the world sees them. archetype: their type in a few words. subversion: what makes them distinct, if anything; do not manufacture a contradiction to their established personality.",
+    "- wound: an established hurt or ordinary vulnerability. ghost: its background, if any. lie: a mistaken belief, if any. want: what they seek for themselves. need: what would help them grow. fear: what they worry about. Leave inapplicable fields empty; do not invent trauma, tragedy or deception just to fill a field.",
+    "- mask.presents: the face they show, which may hide something kinder or something worse; it may also be completely sincere. mask.tells: 3 to 5 small characteristic behaviors, not necessarily signs of concealment. trueSelf.is and showsWhen: their personality and when different aspects of it show.",
     "- moralCode: the code they live by, true to who they are: firm for a good person, far looser for a bad one, or none at all. redLines: what that code forbids them, if anything ([] when nothing does). darkness.kinds: the kinds of darkness in them, as dark as the card or archetype makes them within this story's Darkness, never softened: what they are (cruelty, a hunger for control), never a secret's events, which belong in secrets.",
-    "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line. never: what they never say or do. careLanguage: how they show care. angerStyle, jealousyStyle: how anger and jealousy come out.",
-    "- web: one entry for each other love interest, keyed by that love interest's exact id: shared history, stance, what is owed, and optionally a secret (omit it when there is none).",
-    `- secrets: 2 to 4, each with a short unique id, the truth, 2 to 4 tells (behaviour that hints at it without stating it), and revealAt.stage from 2 to 6. At least one secret has revealAt.stage 4 (the Wound), and one of them carries the piece of the mystery they hold.`,
-    '- arc: one entry for each stage "1" to "6" (Mask, Crack, Pull, Wound, Reckoning, Bond): wantsFromHer is what they want from the protagonist at that stage, whatever the protagonist\'s gender; seed is a story seed for that stage.',
+    "- voice.register: how they speak, including their established dialect or accent. tics: small verbal habits of word or sound, never a way of building a line. never: what they never say or do. careLanguage: how they show care. angerStyle, jealousyStyle: how anger and jealousy come out.",
+    "- web: one entry for each other love interest, keyed by that love interest's exact id: use the established history and stance in the WORLD's ties and cards. Keep unknown history and nonexistent debts empty. Include a secret only if established; do not invent a new relationship history.",
+    `- secrets: 2 to 4, each with a short unique id, the truth, 2 to 4 tells (behaviour that hints at it without stating it), and revealAt.stage from 2 to 6. At least one secret has revealAt.stage 4 (the Wound)${world.mysteryEnabled === false ? ". These are things the protagonist can gradually learn: ordinary personal facts, interests, hopes or vulnerabilities rather than mandatory plot secrets. No one needs to deliberately conceal them." : ", and one of them carries the piece of the mystery they hold."}`,
+    '- arc: one entry for each stage "1" to "6" (Mask, Crack, Pull, Wound, Reckoning, Bond): wantsFromHer is what they want from the protagonist at that stage, whatever the protagonist\'s gender; seed is a possible future story development, never an event that has already happened. Let trust and closeness grow without changing their core personality.',
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
     "- play: how they would play a claw machine. style: one sentence. cheat: steady, nudge, extra, freeze or calculate.",
     `- hasAlternateForm: true ONLY if this love interest has a disguise, masked persona, transformation, or second form (for example a werewolf form, demon form, or secret disguise) in canon or by their concept; false for ordinary characters. When true, also include "alternateForm": {"name": "<short form name in ${world.language}>", "visualDescription": "<English only, visual-only comma-separated tags describing how this form looks>", "keepLikeness": true|false} — set keepLikeness to true if they still look like themselves under a disguise, mask, horns, or wings, or false if the form has a different face, species, or body. Omit alternateForm when hasAlternateForm is false.`,
     ...(intimacy ? [INTIMACY_FIELD] : []),
     "RULES",
     fromCard
-      ? "- Derive everything from the CANONICAL CHARACTER CARD and never contradict it: the card wins over the premise and the plan."
-      : "- Build the character from the archetype and the player's notes; subvert the archetype rather than repeat it.",
+      ? "- Use the CANONICAL CHARACTER CARD as the authority for their identity, voice and established history; never contradict it in those respects. Preserve the player's lore and the premise's specific scenario. Do not invent prior acquaintance, attraction or shared experiences with the protagonist when they are meant to meet in this story."
+      : "- Build the character from the archetype and the player's notes; make them distinctive where it fits, without forcing a twist or prior relationship with the protagonist.",
+    "- An unfamiliar protagonist is a stranger at the start: knowing their bible as an author does not mean this character knows them. Future arc seeds are possibilities, not memories.",
+    "- A warm or straightforward character can remain warm and straightforward. Keep their personal goals, interests and relationships beyond the protagonist.",
     `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
     "- role: an adult role in this world, never a school or student role (no student, pupil, schoolgirl, schoolboy, high school or teen).",
     `- pronouns: exactly ${JSON.stringify(unit.pronouns)}.`,
@@ -1408,7 +1462,7 @@ export function bibleMessages({
     `- Write every text field except look in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
     "",
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases, bible: true }),
     "",
     otomeContentContract({ world, lis: [{ name: unit.name }], kind: "planner" }),
   ].join("\n");
@@ -1423,6 +1477,7 @@ export function bibleMessages({
   const user = [
     "WORLD",
     world.setting.trim() || world.premise.trim(),
+    ...(world.setting.trim() && world.premise.trim() ? [`Original premise: ${world.premise.trim()}`] : []),
     world.mystery.question ? `The mystery: ${world.mystery.question}` : "",
     "",
     "THIS LOVE INTEREST",
@@ -1546,9 +1601,9 @@ export function playerBibleMessages({
     "FIELDS",
     "- description: who they are, in a few sentences. appearance: how they look, as the story would describe them.",
     "- personality: who they are with other people, alone and under pressure. temperament: 3 to 6 short lines on their nature: how introverted or extraverted, guarded or open, planned or spontaneous, led by head or heart, cautious or bold, even-tempered or fiery they are.",
-    "- backstory: their life before the story. traumas: old wounds that still shape them ([] when there are none). fears: what they dread.",
+    "- backstory: their life before the story as this premise establishes it. traumas: established old wounds ([] when there are none or no evidence). fears: grounded worries; leave empty if unknown. Never invent trauma, a romantic partner or a major life event to fill a field.",
     "- strengths, flaws: 1 to 5 each. likes, dislikes: small, concrete things.",
-    "- goal: what they want for themselves.",
+    "- goal: their stated goal or the immediate aim established in the premise; do not invent a hidden agenda or a dissatisfaction with their life.",
     "- love.gives: how they show love. love.wants: how they want to be loved. love.whenDrawn: how they act around someone they want. love.whenHurt: what they do when someone hurts them. love.inConflict: how they fight.",
     "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
@@ -1559,15 +1614,15 @@ export function playerBibleMessages({
       : []),
     "RULES",
     source === "persona"
-      ? "- Derive everything from THEIR PERSONA and never contradict it. Where the persona says nothing, fill the field so it fits the persona and this story."
-      : "- THE PLAYER'S ANSWERS are canon: never contradict them, and keep what the player typed in the player's own terms. Where the player left something blank, fill the field so it fits their answers and this story.",
+      ? "- Use THEIR PERSONA as a reference for their identity, personality, appearance and speech. Adapt their biography to the premise's fictional circumstances. Keep only compatible and relevant details; omit unrelated real-world workplaces, partners and affiliations unless the player establishes them as part of this story. Do not turn a contradiction into invented backstory."
+      : "- THE PLAYER'S ANSWERS are canon: never contradict them, and keep what the player typed in the player's own terms. Where the player left something blank, infer only ordinary compatible details or leave it empty; the premise defines the story's specific circumstances.",
     ...(kinks ? ["- intimacy comes from KINKS AND TURN-ONS, in the player's own terms."] : []),
     age ? `- age: exactly ${age}.` : `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
     `- Their pronouns are exactly ${JSON.stringify(player.pronouns)}: never assume a gender they do not state.`,
     `- Write every text field except look in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
     "",
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases, bible: true }),
     "",
     otomeContentContract({ world, lis: [], kind: "planner" }),
   ].join("\n");
@@ -1576,6 +1631,7 @@ export function playerBibleMessages({
     // A story already begun has its world; a new one has only the player's premise yet.
     setting ? "WORLD" : "PREMISE",
     setting || world.premise.trim() || "(none)",
+    ...(setting && world.premise.trim() ? [`Original premise: ${world.premise.trim()}`] : []),
     "",
     "THE PROTAGONIST",
     `${name} (${pronounText(player.pronouns)})`,
@@ -1634,8 +1690,8 @@ export function friendBibleMessages({
     "Reply with ONLY a JSON object of this shape:",
     FRIEND_BIBLE_SHAPE,
     "FIELDS",
-    "- howWeMet: how they and the protagonist know each other. publicFace: how the world sees them. personality: who they are, in two or three sentences.",
-    "- wound, want, need, fear: the old hurt, what they chase, what would heal them, what they dread; their own growth comes from these.",
+    "- howWeMet: how they and the protagonist know each other if established. For a truly new friend, describe the possible introduction, not a memory of an encounter that hasn't happened. publicFace: how the world sees them. personality: who they are, in two or three sentences.",
+    "- wound, want, need, fear: an established hurt or ordinary vulnerability, what they seek, what would help them grow, what they worry about. Leave inapplicable fields empty; do not invent trauma.",
     "- voice.register: how they speak. tics: small verbal habits of word or sound, never a way of building a line.",
     '- growth: one entry for each rank "1" to "5" of the friendship: what that rank of it explores, about them and between the two of them. "5" is the finale of their story with her.',
     "- onLis: one entry for each love interest, keyed by that love interest's exact id: stance is ships (wants her with them), supports, wary or against; why is their reason, in one sentence. onHer: how they feel about her love life as a whole, for example worried, cheering her on or protective.",
@@ -1649,7 +1705,7 @@ export function friendBibleMessages({
     `- age: a whole number, ${MIN_AGE} or older. They are an adult, always.`,
     `- Write every text field except look and arcana in ${world.language}.`,
     "",
-    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: false, style: world.writingStyle, banned: world.bannedPhrases, bible: true }),
     "",
     otomeContentContract({ world, lis: lis.map((li) => ({ name: li.name })), kind: "planner" }),
   ].join("\n");
@@ -2337,6 +2393,21 @@ export function sceneCardBlock(
     .join("\n");
 }
 
+/** An author's examples are style references, not events in the story. Keep the budget per character bounded. */
+function sceneVoiceBlock(unit: Unit, voice: SceneVoice | undefined): string {
+  if (!voice) return "";
+  const fields = {
+    personality: sliceTextToTokenBudget(voice.personality, 300),
+    exampleDialogue: sliceTextToTokenBudget(voice.exampleDialogue, 400),
+  };
+  if (!fields.personality && !fields.exampleDialogue) return "";
+  return [
+    `AUTHORED CHARACTER VOICE FOR ${unit.name} (writer's reference):`,
+    JSON.stringify(fields),
+    "Use the authored personality and examples to guide original dialogue and behavior in this scene. Examples illustrate voice, not events or shared history. Keep the story's current relationship, knowledge and content boundaries; respect the player's explicit bible edits.",
+  ].join("\n");
+}
+
 // ── The story prompts' cached layout (#2066) ──
 // P5, P6, P12 and P12c open with the same story context, a system message of its own (storyContext): the rules every
 // story prompt shares (pacing, the writing rules, the content contract for the whole cast), the world, the protagonist,
@@ -2397,15 +2468,21 @@ export function friendsBlock(friends: readonly FriendCard[], units: readonly Uni
 export function storyContext({ world, player, units, number, arc, memory, friends = [] }: StoryContextInput): string {
   const purpose = arc && number ? (arc.plan.find((entry) => entry.n === number)?.purpose ?? arc.goal) : "";
   return [
-    "THE STORY: an otome visual novel, a character-driven romance mystery. Your own task follows this context.",
+    `THE STORY: an otome visual novel, a character-driven romance${number !== null || world.mysteryEnabled === false ? "" : " mystery"}. Your own task follows this context.`,
     "",
     STORY_PACING_INSTRUCTION,
-    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases }),
+    otomeWritingRules({ story: true, style: world.writingStyle, banned: world.bannedPhrases, chapter: true }),
+    ...(number !== null
+      ? [
+          "Give each scene a purpose in the relationship or story. Move through time and places naturally, summarizing routine logistics and spending the most time on meaningful interactions.",
+        ]
+      : []),
     "",
     otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "scene" }),
     "",
     "WORLD",
     world.setting.trim() || world.premise.trim(),
+    ...(number !== null ? mainPremise(world) : []),
     world.mystery.question ? `The central mystery: ${world.mystery.question}` : "",
     "",
     "PROTAGONIST",
@@ -2487,14 +2564,16 @@ function storyMessages(
 /** The mystery's question the planner may see, from the world. */
 const questionOf = (world: Pick<World, "mystery">) => world.mystery.question.trim();
 
-/**
- * The player's premise, the line after the WORLD block's setting in the arc, chapter (P5: in its own part, since the
- * story context is shared with the scenes), route, repair, Character Story and extra story planners, and in no other
- * prompt. It is read for the genre, era and technology the setting must keep, never for its events: its opening
- * situation is P2's openingSituation, which P5 shows for chapter 1 only. `keep` says what holds them (the extra story
- * plan's own, since an au leaves them on purpose). No line with no premise, or when the WORLD block already shows the
- * premise in place of a setting. The same text on every call of a run.
- */
+/** The original setup stays with the main story, even after the generated setting has condensed it. */
+const mainPremise = (world: Pick<World, "premise" | "setting">): string[] =>
+  world.premise.trim() && world.setting.trim()
+    ? [
+        `The player's original premise: ${world.premise.trim()}`,
+        "The premise is the primary authority for the story’s roles, goals and intended situation; generated setting and plans serve it. Played events and choices determine what has actually happened; future events and private facts remain subject to the scene's plan and characters' knowledge.",
+      ]
+    : [];
+
+/** The world-only premise for route, repair, Character Story and extra story planners; an AU may leave it. */
 const plannerPremise = (world: Pick<World, "premise" | "setting">, keep = "which the story keeps"): string[] =>
   world.premise.trim() && world.setting.trim()
     ? [`The player's premise, read only for its genre, era and technology, ${keep}: ${world.premise.trim()}`]
@@ -2554,31 +2633,39 @@ export function arcPlanMessages(
       ].join("\n")
     : "";
   const hidden = units.filter((unit) => world.mystery.pieces[unit.id] && !revealed.pieces.has(unit.id));
+  const mysteryEnabled = world.mysteryEnabled !== false;
   const nothingLeft = revealed.truth && !hidden.length;
   const count = breathing
     ? `${BREATHING_LENGTH_MIN} to ${BREATHING_LENGTH_MAX}`
     : `${ARC_LENGTH_MIN} to ${ARC_LENGTH_MAX}`;
   const system = [
-    "You are the arc planner of an otome visual novel: a character-driven romance mystery. You plan one story arc: a run of main chapters with one goal (a happening, an adventure, a problem to deal with, or a mystery of its own, solved in its last chapter), one big event near its end, and the central mystery's reveals placed where they land. Each chapter is planned later from your outline, one at a time.",
+    "You are the arc planner of an otome visual novel: a character-driven romance. Plan a series of chapters that develop relationships through the player's premise. Each chapter will center on a love interest chosen by the player later; keep its purpose flexible enough for that choice. Give the arc a meaningful emotional or practical destination.",
+    mysteryEnabled
+      ? "Schedule the central mystery's reveals where they naturally fit."
+      : "Develop the cast and relationships through ordinary encounters, shared activities and meaningful changes.",
     "Reply with ONLY a JSON object of this shape:",
-    '{"kind": "<the kind asked for>", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": {"what": "<one short sentence: the big event the last chapter carries, and the answer when the goal is a mystery>", "chapter": 0}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}' +
+    '{"kind": "<the kind asked for>", "label": "<2–5 words, spoiler-free; the player sees this>", "theme": "<one short sentence>", "goal": "<one short sentence: what the protagonist is after in this arc>", "directions": "<one or two short sentences>", "chapters": ["<one short sentence per chapter, in play order>"], "endsWith": {"what": "<one short sentence: the meaningful change the last chapter carries>", "chapter": 0}, "reveals": [{"chapter": 0, "kind": "piece|truth", "li": "<love interest id, piece only>", "what": "<one sentence: what the protagonist learns>"}], "antagonist": {"name": "<name>", "want": "<one short sentence>", "whyNow": "<one short sentence>"}' +
       (newcomer ? ', "newcomer": {"how": "<one short sentence: the scene they are met in>"}' : "") +
       ', "judgment": {"question": "<one short question>", "answers": ["<plausible answer>", "<plausible answer>"], "chapters": [0]}}',
     "FIELDS",
     `- chapters: ${count} short purposes, in play order. Each is one sentence of about 12 words and must not exceed ${ARC_PURPOSE_WORDS}. Say what happens in that chapter, not how it is written.`,
     "- chapter positions are 1-based within this arc (1 is its first chapter): endsWith.chapter, each reveals[].chapter and judgment.chapters. Never write a chapter number of your own.",
-    nothingLeft
-      ? "- reveals: leave it empty. Every piece of the mystery and its truth are already revealed."
-      : "- reveals: 1 to 4, in the order they land. kind piece reveals one love interest's part of the mystery (name them by id); kind truth reveals the whole answer, only in the last chapter and only once. Never schedule a piece marked ALREADY REVEALED, or the truth once it is told.",
-    "- antagonist: a person or force standing against the protagonist this arc, in an existing world often one of its canon characters; most story arcs have one, null only when the arc's trouble truly is not a person.",
+    !mysteryEnabled
+      ? "- reveals: []. There is no central mystery; omit judgment."
+      : nothingLeft
+        ? "- reveals: leave it empty. Every piece of the mystery and its truth are already revealed."
+        : "- reveals: 1 to 4, in the order they land. kind piece reveals one love interest's part of the mystery (name them by id); kind truth reveals the whole answer, only in the last chapter and only once. Never schedule a piece marked ALREADY REVEALED, or the truth once it is told.",
+    "- antagonist: a person or force standing against the protagonist this arc, in an existing world often one of its canon characters; optional; omit it for arcs driven by relationships or ordinary life.",
     // #2047: only this writer knows which answer is true, so only it can promise the true one is among the options;
     // the narrator sees the question and the answers alone.
-    '- judgment: OPTIONAL. Only when this arc holds a mystery, suspects, a traitor or a disputed account the protagonist could judge (who did it, who betrayed them, whom to believe). question: that question, short ("Who betrayed the guild?"). answers: 2 to 4 plausible answers, worded the same way; the true one (what the hidden truth, your reveals and your ending make true) is always among them, and you never mark which. Name the true answer in endsWith.what or in the reveal that answers it, since later writers see only those; when neither your hidden truth nor your ending answers the question, omit judgment. chapters: the 1-based positions of the chapters whose end may close on it, once the clues allow a real guess and before a reveal or the ending answers it. The scene writer sees only the question and the answers, the player may guess wrong, and whatever they pick is canon: write the later purposes so they hold either way. Never in a breathing arc, and never invented to fill the field: when the arc has no such question, omit judgment.',
+    mysteryEnabled
+      ? '- judgment: OPTIONAL. Only when this arc holds a mystery, suspects, a traitor or a disputed account the protagonist could judge (who did it, who betrayed them, whom to believe). question: that question, short ("Who betrayed the guild?"). answers: 2 to 4 plausible answers, worded the same way; the true one (what the hidden truth, your reveals and your ending make true) is always among them, and you never mark which. Name the true answer in endsWith.what or in the reveal that answers it, since later writers see only those; when neither your hidden truth nor your ending answers the question, omit judgment. chapters: the 1-based positions of the chapters whose end may close on it, once the clues allow a real guess and before a reveal or the ending answers it. The scene writer sees only the question and the answers, the player may guess wrong, and whatever they pick is canon: write the later purposes so they hold either way. Never in a breathing arc, and never invented to fill the field: when the arc has no such question, omit judgment.'
+      : "",
     "- directions: OPTIONAL. General direction for the writers of this arc's chapters and scenes, sent with every one of them: how the arc is to be written (its wording, pacing, tone, how much romance), never what happens. From the player's survey when there is one; omit it when there is nothing to say.",
     "RULES",
-    "- One arc, one goal: every chapter moves toward it and none resolves it before the arc's last.",
+    "- The premise drives the arc. The romance is central: allow chapters to focus on getting to know the selected love interest, with a different activity or development each chapter. Let an arc goal grow from the characters rather than forcing every chapter into a single problem.",
     "- Do not repeat an earlier arc: not its antagonist, its theme, its ending shape, its mystery question or a reveal already played.",
-    "- Every love interest keeps a stake in the arc, even when its goal takes the protagonist far from where the story began (another city or land of its world, or a journey), whether they come along or stay behind; none is written out of it.",
+    "- Give each love interest room for their own life and introductions over the course of the story; individual chapters need not involve everyone.",
     ...(breathing
       ? [
           "- This is a BREATHING arc: no antagonist, no big event, no reveal and no new mystery. Its chapters are days with the people the protagonist loves, each one deepening a different person, and its last chapter lands warm, never on a cliffhanger.",
@@ -2595,9 +2682,11 @@ export function arcPlanMessages(
           "- The player rated the arc before this one and said what they want next: use it as the basis to improve and steer this arc. Keep what scored well, change what scored low, and give them more of what they ask for. Established facts stay true.",
         ]
       : []),
-    revealed.truth
-      ? "- The central mystery's truth was already told in an earlier arc: never schedule it again."
-      : "- The central mystery's truth is yours to schedule, never to spend early: it is revealed in the last chapter, after the pieces.",
+    !mysteryEnabled
+      ? ""
+      : revealed.truth
+        ? "- The central mystery's truth was already told in an earlier arc: never schedule it again."
+        : "- The central mystery's truth is yours to schedule, never to spend early: it is revealed in the last chapter, after the pieces.",
     `- Be brief. One sentence per field. No preamble, no restating the world, no explaining the outline. Every purpose over ${ARC_PURPOSE_WORDS} words is refused.`,
     `- Write the label, theme, goal, purposes, endsWith, reveals and the judgment's question and answers in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
@@ -2610,7 +2699,7 @@ export function arcPlanMessages(
   const user = [
     "WORLD",
     world.setting.trim() || world.premise.trim(),
-    ...plannerPremise(world),
+    ...mainPremise(world),
     questionOf(world) ? `The central mystery: ${questionOf(world)}` : "",
     world.mystery.truth
       ? revealed.truth
@@ -2791,7 +2880,7 @@ export function chapterPlanMessages({
   // wording); a cast of two or more gets the prompt it got before.
   const solo = units.length === 1;
   const arc = plannedArc;
-  const scheduled = arc ? revealAt(arc, number) : undefined;
+  const scheduled = arc && world.mysteryEnabled !== false ? revealAt(arc, number) : undefined;
   const holder = scheduled?.li ? units.find((unit) => unit.id === scheduled.li) : undefined;
   const lastChapter = !!arc && number === arc.endsAt;
   const reveal = scheduled
@@ -2803,8 +2892,8 @@ export function chapterPlanMessages({
     : null;
 
   const system = [
-    "You are the chapter planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
-    `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and one Foil you pick from the others"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
+    "You are the chapter planner of an otome visual novel: a character-driven romance. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
+    `Plan main chapter ${number}: one Lead love interest (given)${solo ? "" : " and, optionally, a Foil if another love interest has a natural part"}. The chapter is told as ${NODES_MIN} to ${NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
     `{"title": "...", "tags": ["..."], ${solo ? "" : '"foil": "<love interest id>", '}"summary": "...", "nodes": [{"kind": "beat|moment|confrontation|closer", "moment": "read-him|call|date", "guide": "...", "cast": ["<love interest id>"], "place": "...", "cg": true, "resolves": ["<grievance id>"]}], "ledger": {"relationship": [{"li": "<id>", "line": "..."}], "conflict": [{"id": "<conflict id>", "li": "<id>", "type": "...", "action": "plant|escalate|complicate|resolve"}], "offscreen": [{"li": "<id>", "line": "..."}]}, "ask": [{"node": <node index>, "question": "..."}]}`,
     "FIELDS",
@@ -2822,9 +2911,13 @@ export function chapterPlanMessages({
     climax
       ? `- If this chapter has a climax, it is a ${climax}: the last two climaxes were both ${climax === "closer" ? "confrontation" : "closer"}s.`
       : `- If it has one, choose the climax the story calls for: open grievances and strain lean toward a confrontation, trust and calm toward a closer.${lastClimax ? ` The last main chapter ended with a ${lastClimax}.` : ""}`,
-    solo
-      ? "- The Lead is in most nodes and in the climax, if any."
-      : "- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal competes with the protagonist's or the Lead's, and not always for the protagonist: a rivalry over a goal, a secret, a duty or the mystery counts too.",
+    "- Center the chapter on the Lead: their relationship with the protagonist and their choices drive the scenes. The Lead is in most nodes and in the climax, if any.",
+    ...(solo
+      ? []
+      : [
+          "- The Foil is optional. Include one only if another love interest has a natural role in the Lead's chapter; if named, they appear in at least one node.",
+        ]),
+    "- Each node brings a meaningful new encounter, choice or development. Let routine tasks end and move to a new time, place or activity when useful.",
     `- Never plan a chapter on the template of the ones before it: vary what drives it, where it is set and where its turn falls. When its last node leaves a lasting decision open, make it ${VARIED_DECISION}, and its guide says the scene ends on that choice for the player; never plan a decision the protagonist puts off until later.`,
     ONLY_CHOICES_MADE,
     ...(riddle
@@ -2839,11 +2932,11 @@ export function chapterPlanMessages({
         ]
       : []),
     "- The world has other people, important ones too: give named characters (friends, family, rivals, superiors, officials, locals) real parts where the story calls for them; they speak, can matter and want their own things, so not everyone gets along: they clash with the protagonist and with each other, and the love interests clash among themselves too. Introduce major characters with depth, so they can become love interests or antagonists later; in an existing world, its canon characters tied to the love interests. Not every node needs a love interest: the protagonist has a life of their own, and a node may be theirs alone or with others (cast []). A moment node and the climax always have their love interest in cast.",
-    "- No cap on the cast: when the beat needs everyone (a rescue, a party, a confrontation), a node may hold the whole cast, each with their own stake.",
+    "- Choose the cast for each node according to the situation and the Lead’s story.",
     ...(sideWith ? [SIDE_WITH_PLAN_RULE] : []),
     TIME_RULE,
     number === 1
-      ? "- This is the first chapter: every love interest appears in at least one node, and it opens on the opening situation."
+      ? "- This is the first chapter: open on the established opening situation, introduce the selected Lead naturally, and give the protagonist time to get to know them. Introduce other love interests in later chapters unless the premise or established history calls for them here. Establish the protagonist's role and immediate objective; explain relevant people and world terms as they become important."
       : "- Continue from the story so far; everything already played is canon and is never undone or staged again.",
     "- The chapter does not move any love interest's stage: it may deepen the bond, but the stage moves only through a route chapter's gate scene.",
     "- A new conflict seed never repeats one of that love interest's last two kinds of angst (listed below), and a love interest has at most one open misunderstanding, resolved within two chapters.",
@@ -2853,14 +2946,14 @@ export function chapterPlanMessages({
           reveal.kind === "truth" ? "the Lead" : reveal.name
         } must be in that node's cast. Nothing else of the mystery surfaces here.`
       : finale
-        ? `- This is the story's finale${finale.truth ? ", and the mystery's hidden truth comes out in it (see THE FINALE)" : ": the mystery's truth is already known"}.`
-        : "- Nothing of the mystery is revealed in this chapter: never state or imply its answer, and never reveal a secret before its stage.",
+        ? `- This is the story's finale${finale.truth ? ", and the mystery's hidden truth comes out in it (see THE FINALE)" : world.mysteryEnabled === false ? "" : ": the mystery's truth is already known"}.`
+        : world.mysteryEnabled !== false
+          ? "- Nothing of the mystery is revealed in this chapter: never state or imply its answer, and never reveal a secret before its stage."
+          : "",
     `- Write every text field in ${world.language}.`,
     "- Omit an optional field rather than writing null.",
   ].join("\n");
   const rest = [
-    // The story context's WORLD block is the scenes' too, so the premise comes here, in the plan's own part.
-    ...plannerPremise(world),
     "",
     arc
       ? [
@@ -2886,7 +2979,9 @@ export function chapterPlanMessages({
               }, and set "revealNode" to that node's index.`
             : finale
               ? ""
-              : "Nothing of the mystery is revealed in this chapter.",
+              : world.mysteryEnabled !== false
+                ? "Nothing of the mystery is revealed in this chapter."
+                : "",
         ]
           .filter(Boolean)
           .join("\n")
@@ -2910,7 +3005,7 @@ export function chapterPlanMessages({
     ...(solo
       ? []
       : [
-          "THE OTHERS (full bibles; pick the Foil from these)",
+          "THE OTHERS (full bibles; available if the chapter calls for them)",
           others
             .map((unit) =>
               [bibleBlock(unit, state, [lead], world), upsetLine(unit, liStateOf(state, unit.id))]
@@ -2931,7 +3026,7 @@ export function chapterPlanMessages({
     ...(number > 1 && handOff ? [storyHandOff(handOff, "plan")] : []),
     ...(finale
       ? [
-          `THE FINALE\nThis is the story's finale, which the player chose: it settles what is still open (the arc in progress, any grievance that stands, the central mystery) and ends happily, earned by everything before it. Every love interest has a part in it, and her friends where they fit.${finale.truth ? ` Its last node tells the mystery's hidden truth: ${finale.truth}` : ""}`,
+          `THE FINALE\nThis is the story's finale, which the player chose: it settles what is still open (the arc in progress, any grievance that stands${world.mysteryEnabled === false ? "" : ", the central mystery"}) and ends happily, earned by everything before it. Every love interest has a part in it, and her friends where they fit.${finale.truth ? ` Its last node tells the mystery's hidden truth: ${finale.truth}` : ""}`,
           "",
         ]
       : []),
@@ -3146,6 +3241,8 @@ export interface BeatMessagesInput {
   player: Player;
   /** Every love interest; the cast present is `node.cast`. */
   units: readonly Unit[];
+  /** Current authored personality/dialogue for the linked cards in this scene, not saved in story state. */
+  voices?: ReadonlyMap<LiId, SceneVoice>;
   state: RunState;
   chapter: Pick<
     Chapter,
@@ -3218,6 +3315,7 @@ export function beatMessages({
   friends,
   player,
   units,
+  voices,
   state,
   chapter,
   node,
@@ -3261,7 +3359,7 @@ export function beatMessages({
   // a model that copies the shape never leaves a change of clothes off the stage.
   const beatShape = `{"musicMood": "${MUSIC_MOODS.join("|")}", "places": [{"name": "...", "tags": "..."}], "segments": [{"speaker": "", "text": "...", "thought": false, "expression": "", "place": "..."}]${looks?.change ? ', "wear": {}' : ""}}`;
   const instructions = [
-    "You are the narrator of an otome visual novel: a character-driven romance mystery. Narrate ONE node of the chapter as a scene the player taps through, one segment at a time.",
+    `You are the narrator of an otome visual novel: a character-driven romance${chapter.kind === "main" || world.mysteryEnabled === false ? "" : " mystery"}. Narrate ONE node of the chapter as a scene the player taps through, one segment at a time.`,
     NO_CHOICES_SENTENCE,
     `Write about ${BEAT_WORDS} words in total across the segments, and NEVER more than ${BEAT_WORDS_MAX}; use at most ${BEAT_SEGMENTS_MAX} segments.${world.content.heat === "explicit" ? ` A node that reaches sex is the exception: give it the room it needs, up to ${INTIMATE_BEAT_WORDS_MAX} words and ${INTIMATE_BEAT_SEGMENTS_MAX} segments, so it is never rushed.` : ""}`,
     "Respond with ONLY a JSON object, no markdown, in this exact shape:",
@@ -3281,6 +3379,9 @@ export function beatMessages({
     `- places: every place the node happens in, in order (at most ${BEAT_PLACES_MAX}). A place is a room, a street, a garden: never the time of day or the mood. tags: the same place as 4-8 short comma-separated English tags for an image model, with "no humans". place on a segment: which place it happens in; omit it while the scene has not moved.`,
     "- Honour the story so far: keep established names, facts and open threads; never contradict them, and never undo a choice already made.",
     "- Stay within this node's guide; do not skip ahead to later nodes.",
+    ...(chapter.kind === "main"
+      ? ["- Use natural transitions and focus on the interaction that makes this scene matter."]
+      : []),
     `- Write every segment's text and every place name in ${world.language}; tags in English.`,
   ].join("\n");
   const choices = pov ? { shared: instructions, own: [] } : choiceRules(instructions, last && !date);
@@ -3319,6 +3420,7 @@ export function beatMessages({
       .map((unit) =>
         [
           sceneCardBlock(unit, cardState(unit.id), node.resolves ?? []),
+          sceneVoiceBlock(unit, voices?.get(unit.id)),
           // #2156: never a date's scenes, as never its plan (P26).
           date ? "" : upsetLine(unit, cardState(unit.id)),
           knowsAboutYou(unit, cardState(unit.id)),
@@ -3342,6 +3444,9 @@ export function beatMessages({
     "",
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
     `What happens: ${node.guide}`,
+    chapter.kind === "main"
+      ? "Explain unfamiliar roles, terms and tasks when they first become relevant, through the protagonist's experience or a natural exchange. Give the reader enough context to understand the situation before asking them to make sense of a mystery."
+      : "",
     node.place ? `It opens here: ${node.place}` : "",
     framing,
     ...arcLines,
@@ -3711,10 +3816,10 @@ function friendStoryFraming(
 }
 
 /** #2459: what P6 adds to the story's finale (a main chapter) and to its epilogue. */
-function endingFraming(ending: NonNullable<Chapter["ending"]>, nodes: number): string[] {
+function endingFraming(ending: NonNullable<Chapter["ending"]>, nodes: number, mysteryEnabled = true): string[] {
   return ending === "finale"
     ? [
-        "This chapter is the STORY'S FINALE: the player chose to end the story here. Settle what is still open (the central mystery, any grievance that stands, the arc in progress) and give the story its happy ending, earned by everything before it.",
+        `This chapter is the STORY'S FINALE: the player chose to end the story here. Settle what is still open (${mysteryEnabled ? "the central mystery, " : ""}any grievance that stands, the arc in progress) and give the story its happy ending, earned by everything before it.`,
       ]
     : [
         `This is the EPILOGUE, some time after the finale: a ${nodes}-scene happily ever after with every love interest and her friends, each with a moment of their own. Nothing new threatens it, and it ends warm, never on a cliffhanger.`,
@@ -3755,7 +3860,8 @@ function arcFraming({
       `This is a REPAIR chapter: a rupture stands between ${name} and the protagonist${grievance ? ` (${grievance.text})` : ""}. The repair costs ${name} something; it does not erase what happened, and nobody apologizes on the spot.`,
     );
   }
-  if (chapter.ending) lines.push(...endingFraming(chapter.ending, chapter.nodes.length));
+  if (chapter.ending)
+    lines.push(...endingFraming(chapter.ending, chapter.nodes.length, world.mysteryEnabled !== false));
   if (chapter.friendStory) {
     lines.push(...friendStoryFraming(chapter.friendStory, friends, state, chapter.nodes.length));
   } else if (chapter.kind === "story" && !chapter.ending) {
@@ -3924,7 +4030,7 @@ export function routePlanMessages(input: RoutePlanInput): OtomeMessage[] {
     (unit?.bible?.secrets ?? []).filter((secret) => secret.revealAt.stage === stage).map((secret) => secret.id),
   );
   const system = [
-    "You are the route planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
+    `You are the route planner of an otome visual novel: a character-driven romance${world.mysteryEnabled === false ? "" : " mystery"}. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.`,
     `Plan one ROUTE CHAPTER of ${name}'s own story: a chapter for ${name} and the protagonist, told as ${ROUTE_NODES_MIN} to ${ROUTE_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
     PLAN_SHAPE,
@@ -3975,7 +4081,7 @@ export function repairPlanMessages(input: RepairPlanInput): OtomeMessage[] {
   const name = units.find((item) => item.id === li)?.name ?? li;
   const holder = grievance.by === "li" ? name : "the protagonist";
   const system = [
-    "You are the repair planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
+    `You are the repair planner of an otome visual novel: a character-driven romance${world.mysteryEnabled === false ? "" : " mystery"}. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.`,
     `Plan one REPAIR chapter between ${name} and the protagonist after a rupture, told as ${REPAIR_NODES_MIN} to ${REPAIR_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
     PLAN_SHAPE,
@@ -4082,6 +4188,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
       .map((unit) =>
         [
           sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
+          sceneVoiceBlock(unit, input.voices?.get(unit.id)),
           upsetLine(unit, liStateOf(state, unit.id)),
           unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
         ]
@@ -4195,6 +4302,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
       .map((unit) =>
         [
           sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
+          sceneVoiceBlock(unit, input.voices?.get(unit.id)),
           upsetLine(unit, liStateOf(state, unit.id)),
           // The partner's notebook (#1945), as P12 gives the opponent theirs; a bystander's is never here.
           unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
@@ -6748,7 +6856,7 @@ export function storyPlanMessages({ world, player, unit, state, item, memory }: 
   const row = stageRow(stage);
   const known = knowsAboutYou(unit, liState);
   const system = [
-    "You are the Character Story planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.",
+    `You are the Character Story planner of an otome visual novel: a character-driven romance${world.mysteryEnabled === false ? "" : " mystery"}. The love interests are flawed and dynamic, with real conflicts and angst; each is a human, even if a monster, capable of earned, character-consistent change.`,
     `Plan ${name}'s CHARACTER STORY "${item.title}": a private side story between ${name} and the protagonist, outside the main plot, told as ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "Reply with ONLY a JSON object of this shape:",
     STORY_PLAN_SHAPE,
@@ -6856,7 +6964,7 @@ export function prestigePlanMessages({
   const tastes = intimacyLine(world, unit);
   const shape = `{"kind": "${kinds.join("|")}", "premise": "...", "title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["${li}"], "place": "..."}]}`;
   const system = [
-    "You are the Extra Story planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic; each is a human, even if a monster.",
+    `You are the Extra Story planner of an otome visual novel: a character-driven romance${world.mysteryEnabled === false ? "" : " mystery"}. The love interests are flawed and dynamic; each is a human, even if a monster.`,
     `${name} and the protagonist have reached the height of their bond, and it keeps growing. Plan EXTRA STORY ${n} with ${name}: something the two of them imagine or play out together, for fun, told as ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "It is NOT canon for the main story: nothing in it happens there, changes the main plot or the mystery, or moves where they truly stand. Both of them know it is their game.",
     "Reply with ONLY a JSON object of this shape:",
@@ -6942,7 +7050,7 @@ export function bondPlanMessages({ world, player, unit, state, rank, reveal, mem
   const tastes = intimacyLine(world, unit);
   const shape = `{"title": "...", "tags": ["..."], "summary": "...", "nodes": [{"kind": "beat|moment", "moment": "read-him|call|date", "guide": "...", "cast": ["${li}"], "place": "..."}], "ledger": {"relationship": [{"li": "${li}", "line": "..."}], "conflict": [], "offscreen": []}}`;
   const system = [
-    "You are the Bond Story planner of an otome visual novel: a character-driven romance mystery. The love interests are flawed and dynamic; each is a human, even if a monster.",
+    `You are the Bond Story planner of an otome visual novel: a character-driven romance${world.mysteryEnabled === false ? "" : " mystery"}. The love interests are flawed and dynamic; each is a human, even if a monster.`,
     `${name} and the protagonist are together, past the confession, and the relationship keeps growing. Bond rank ${rank.level}, ${rank.name}, is where it settles next: ${rank.focus} Plan the story that settles it, told as ${STORY_NODES_MIN} to ${STORY_NODES_MAX} nodes in play order; a narrator writes each node later as one scene the player reads.`,
     "It IS canon: it is part of the love story, it may change how close they are within what the rank allows, and what it reveals the protagonist then knows.",
     "Reply with ONLY a JSON object of this shape:",
@@ -7044,7 +7152,7 @@ export function friendPlanMessages({
           ? `a hangout: the protagonist and ${names.join(" and ")}, friends spending time together${plan.place ? `, ${plan.place}` : ""}. Everyone who came has something of their own in every node.`
           : `the EPILOGUE of the whole story, some time after its finale: the happily ever after with every love interest and her friends, each with a moment of their own. Nothing new threatens it, and it ends warm.`;
   const system = [
-    "You are a story planner of an otome visual novel: a character-driven romance mystery.",
+    `You are a story planner of an otome visual novel: a character-driven romance${world.mysteryEnabled === false ? "" : " mystery"}.`,
     `Plan ${what}`,
     "Reply with ONLY a JSON object of this shape:",
     shape,

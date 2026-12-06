@@ -193,6 +193,7 @@ export interface SetupDraft {
   /** #2637: the Engine lorebooks the story uses, in the order ticked (also in Settings → Content). */
   lorebookIds: string[];
   premise: string;
+  mysteryEnabled: boolean;
   language: string;
   protagonist: DraftProtagonist;
   lis: DraftLi[];
@@ -227,6 +228,7 @@ export function emptyDraft(): SetupDraft {
     bannedPhrases: "",
     lorebookIds: [],
     premise: "",
+    mysteryEnabled: false,
     language: "English",
     protagonist: {
       mode: "persona",
@@ -364,6 +366,7 @@ export function readDraft(value: unknown): SetupDraft {
       (id): id is string => typeof id === "string" && !!id && id.length <= 200,
     ),
     premise: str(value.premise, PREMISE_MAX),
+    mysteryEnabled: value.mysteryEnabled === true,
     language: str(value.language, LANGUAGE_MAX, draft.language),
     protagonist: {
       // A draft from before #2570 has no mode: it chose a persona.
@@ -665,6 +668,8 @@ export function toSetupInput(draft: SetupDraft): SetupInput {
     ...(draft.bannedPhrases.trim() ? { bannedPhrases: draft.bannedPhrases.trim() } : {}),
     ...(draft.lorebookIds.length ? { lorebookIds: [...draft.lorebookIds] } : {}),
     premise: draft.premise.trim(),
+    mysteryEnabled: draft.mysteryEnabled,
+    reviewWorld: true,
     language: draft.language.trim(),
     protagonist:
       protagonist.mode === "quiz"

@@ -558,6 +558,7 @@ export function normalizeState(data: unknown): RunState {
           beatsRead: (value) => wholeNumber(value, 0, 0),
           completed: z.string().nullable(),
           applied: (value) => validItems(short(120), value),
+          regeneratedAt: z.string().optional(),
         },
         () => ({ beatsRead: 0, completed: null, applied: [] }),
         isRecord(raw) ? raw : undefined,

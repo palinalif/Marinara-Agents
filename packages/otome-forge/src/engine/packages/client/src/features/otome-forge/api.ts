@@ -65,6 +65,7 @@ const ERROR_MESSAGE_KEYS: Record<OtomeErrorCode, string> = {
   "no-connection": "ui.otomeForge.errors.noConnection",
   capacity: "ui.otomeForge.errors.capacity",
   "no-embeddings": "ui.otomeForge.errors.noEmbeddings",
+  "chapter-regenerate-blocked": "ui.otomeForge.errors.chapterRegenerateBlocked",
   "needs-answer": "ui.otomeForge.errors.needsAnswer",
   provider: "ui.otomeForge.errors.provider",
 };

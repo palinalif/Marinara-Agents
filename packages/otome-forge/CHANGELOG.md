@@ -1,5 +1,34 @@
 # Otome Hearth release notes
 
+## 0.61.7 — 2026-12-06
+
+- World plans establish the starting location and objective without scripting the first encounters. They keep established relationships and avoid inventing prior acquaintance or unnecessary obligations.
+- Character bibles preserve authored personalities and speech, and can describe sincere, ordinary characters without inventing trauma or deception. The relationship stages and mystery option are unchanged.
+- Protagonist bibles adapt persona biographies to the story's premise and omit unrelated real-world details.
+
+## 0.61.6 — 2026-12-06
+
+- A central mystery is optional for new stories, off by default. The premise drives the arc and each main chapter centers on its chosen lead. Chapter one can introduce the cast gradually, and a second love interest is no longer required in every chapter.
+- Review and edit the world bible before forging the love interests. Existing stories can open it in **Your cast** and edit it before completing the first main chapter. Changes do not rewrite existing character bibles, prologues or plans; regenerate the arc to use them in an open chapter.
+
+## 0.61.5 — 2026-12-06
+
+- **Regenerate story arc** in the first open main chapter's menu replaces its arc and chapter plans together. Earlier chapters, the prologue, cast and world stay unchanged. The same rewind safeguards as chapter regeneration apply.
+- **Copy log** in the reader's Backlog copies the lines read, including speaker names and thoughts. If the browser blocks clipboard access, the text is available to copy manually.
+
+## 0.61.4 — 2026-12-06
+
+- Open main chapters have a **Regenerate chapter** action on the chapter card. It writes a new plan within the existing arc, using the same lead, and takes back the chapter's recorded choices, progress and rewards. The world, cast and earlier chapters are kept. Finished chapters and chapters whose effects cannot safely be undone are excluded.
+
+## 0.61.3 — 2026-12-06
+
+- The main story’s arc planner, chapter planner and scene writers now receive the original premise as well as the generated setting. The opening plan introduces the protagonist’s role, purpose and relevant world terms; scenes explain unfamiliar roles and tasks as they come up. Previously played events remain canon.
+
+## 0.61.2 — 2026-12-06
+
+- Experimental narrative build: scenes with linked character cards use the current authored personality and example dialogue alongside the generated bible. Examples guide the character’s voice without becoming story history.
+- Chapter planning and narration use a shorter set of writing rules, with explicit first meetings and grounded familiarity. Your writing instructions and custom banned phrases still apply.
+
 ## 0.61.1 — 2026-12-06
 
 - Alternative form look prompts now enforce a single centered figure (`solo, single character`, anti-side-by-side negatives, and an explicit single-figure reference instruction) and omit the character's original base appearance tags when a likeness reference is attached, so image models paint only the alternative form instead of placing the original look next to it.

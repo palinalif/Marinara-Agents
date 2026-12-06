@@ -855,10 +855,11 @@ test("every other chapter's P6 is byte for byte the builder's from before his si
   // Retaken 0.50.0: the scene writer writes no cg brief, so its language line asks for "tags in English" only.
   // Retaken 0.58.3 (#2629): the grievance writing rule says an open one shows, and choice effects ask for options that
   // can hurt a love interest.
-  assert.equal(sha(mainMessages), "d56afb13b1c7527e9ff033e48911328637abb612e744da1290b294885553d520", "a main chapter");
+  // Narrative lab: shared chapter writing rules changed both digests; iterations 2–3 add premise context and natural pacing to main scenes only.
+  assert.equal(sha(mainMessages), "b622fcd477b97599b590e5882c4726fdd138c839129c842fe6003a0fce3746cf", "a main chapter");
   assert.equal(
     sha(beatMessages({ ...common, chapter: story, node: story.nodes[0]!, storySoFar: [], hisSide: "A SCENE" })),
-    "51e4f7ce35affcfd52c7607599cb787675e2738ec0bb5244fe13f30f94c86049",
+    "63e8dc8e44b84207191cc46f1fa3dd4f979ddac7382dca45b81d248cba3b0978",
     "a Character Story, even with a scene handed to it",
   );
 });

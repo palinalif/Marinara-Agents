@@ -67,7 +67,7 @@ import { normalizeChapter, toBeatView, toChapterView } from "../schemas/story.js
 import { toConfrontationView } from "../story/confrontation.js";
 import { normalizeWorld, toWorldView } from "../schemas/world.js";
 import { cancellable, chooseOption, easeOff, readTo, serveBeat } from "../story/beats.js";
-import { chapterDetail, planNextChapter, startArc, storyView } from "../story/chapters.js";
+import { chapterDetail, planNextChapter, regenerateChapter, startArc, storyView } from "../story/chapters.js";
 import { ARC_CHOICES, toArcView } from "../schemas/story-arc.js";
 import { ensurePrologue } from "../story/prologue.js";
 import { introduceLoveInterest } from "../story/introduce.js";
@@ -247,6 +247,22 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
     }),
   );
 
+  router.post(
+    "/runs/:run/chapters/:key/regenerate",
+    handle(async (request) => {
+      const { revision, arcRevision } = parseBody(
+        z.object({ revision: z.string().min(1).max(80), arcRevision: z.string().min(1).max(80).optional() }),
+        request.body,
+      );
+      const { runId } = runParam(request);
+      const key = param(request, "key");
+      if (!isChapterKey(key)) throw new OtomeForgeError(404, "No such chapter.", "not-found");
+      return {
+        chapter: toChapterView(await regenerateChapter(deps, runId, key, revision, debugModeOf(request), arcRevision)),
+      };
+    }, "exclusive"),
+  );
+
   router.get(
     "/runs/:run/chapters/:key",
     handle(async (request) => {
@@ -382,7 +398,7 @@ export const registerStoryRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       deps.cancellation?.cancel(runId);
       return { ok: true };
-    }),
+    }, "cancel"),
   );
 
   router.post(

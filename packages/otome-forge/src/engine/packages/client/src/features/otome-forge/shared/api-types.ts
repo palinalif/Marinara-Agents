@@ -51,6 +51,7 @@ export type OtomeErrorCode =
   | "capacity"
   | "no-embeddings"
   /** #2503: the chapter's questions about the protagonist come first (POST .../chapters/:key/answers). */
+  | "chapter-regenerate-blocked"
   | "needs-answer"
   /** #2594: a connection's provider refused or failed the call; `provider` says which connection, and why. */
   | "provider";
@@ -289,6 +290,7 @@ export interface World {
   language: string;
   createdAt: string;
   setting: string;
+  mysteryEnabled?: boolean;
   mystery: { question: string; truth: string; pieces: Record<LiId, { piece: string; reasonToHide: string }> };
   web: WebRow[];
   openingSituation: string;
@@ -1116,6 +1118,8 @@ export interface ChapterProgress {
   /** When the last node was read, or null. */
   completed: string | null;
   applied: string[];
+  /** Identifies the last committed replacement plan, for crash-safe regeneration. */
+  regeneratedAt?: string;
 }
 
 export type ConflictAction = "plant" | "escalate" | "complicate" | "resolve";
@@ -1808,6 +1812,10 @@ export interface StoryChapterEntry {
  * "date") is played on the date screen; every other one is read in the reader by its key.
  */
 export interface OpenStoryEntry extends StoryChapterEntry {
+  /** The plan revision offered for regeneration. Only open, ordinary main chapters support this. */
+  regenerate?: string;
+  /** Arc revision offered only on its first open main chapter. */
+  regenerateArc?: string;
   /** The kind of the Wish item whose own story this is (a Memory's, a Moment's, a look's first wear). */
   item?: ItemKind;
 }
@@ -2195,10 +2203,18 @@ export type PlayerBibleRequest =
   | { source: "persona" }
   | { source: "quiz"; name?: string; age?: number; quiz: McQuizAnswers; sheet: McSheet; kinks?: string };
 
+/** Explicit spoiler-gated world-bible review, separate from WorldView. */
+export type WorldBible = Pick<World, "premise" | "setting" | "openingSituation" | "mystery" | "web"> & {
+  mysteryEnabled: boolean;
+};
+export type WorldBibleReview = { bible: WorldBible; editable: boolean; awaitingReview: boolean };
+
 /** POST /runs {setup}. Limits: premise ≤2000, traits ≤5, goal ≤300, notes ≤500, banned phrases ≤2000, 2–5 LIs. */
 export interface SetupInput {
   title?: string;
   premise: string;
+  mysteryEnabled?: boolean;
+  reviewWorld?: boolean;
   language: string;
   writingStyle?: string;
   bannedPhrases?: string;

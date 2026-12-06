@@ -113,11 +113,18 @@ export async function planArc(
   deps: ArcDeps,
   runId: string,
   input: ArcPlanInput,
-  { debugMode, signal, memory }: { debugMode: boolean; signal?: AbortSignal; memory?: ForgeMemoryContext },
+  {
+    debugMode,
+    signal,
+    memory,
+    draft = false,
+  }: { debugMode: boolean; signal?: AbortSignal; memory?: ForgeMemoryContext; draft?: boolean },
 ): Promise<StoryArc> {
   const target = runDocTarget("arc", arcId(runId, input.number));
-  const existing = await deps.store.readDoc(target.id, normalizeArc);
-  if (existing) return existing;
+  if (!draft) {
+    const existing = await deps.store.readDoc(target.id, normalizeArc);
+    if (existing) return existing;
+  }
   const { pieces, truth } = revealedSoFar(input.previous, input.chapters, input.state, input.from);
   const context: ArcPlanContext = {
     number: input.number,
@@ -132,6 +139,7 @@ export async function planArc(
     },
     revealed: pieces,
     truthTold: truth,
+    mysteryEnabled: input.world.mysteryEnabled !== false,
     choice: input.choice ?? "continue",
     ...(input.newcomer ? { newcomer: { id: input.newcomer.id } } : {}),
   };
@@ -154,6 +162,8 @@ export async function planArc(
   signal?.throwIfAborted();
   const planned = normalizeArcPlan(value, context) as StoryArc;
   const arc: StoryArc = { ...planned, plannedAt: new Date().toISOString(), connectionId };
+  // A regeneration drafts the arc and chapter together before either replaces the saved plans.
+  if (draft) return arc;
   const saved = await deps.store.mutateDoc(target, normalizeArc, (current) => current ?? arc);
   return saved ?? arc;
 }

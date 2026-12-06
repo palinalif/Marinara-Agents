@@ -9,7 +9,8 @@ import { createOtomeArt } from "./art/expressions.js";
 import { createBackgroundQueue } from "./background-queue.js";
 import { createOtomeHaptics } from "./haptics.js";
 import { createHandle, type OtomeRouter, type RouteDeps } from "./http.js";
-import { INDEX_ID } from "./ids.js";
+import { INDEX_ID, OTOME_FORGE_PACKAGE_ID } from "./ids.js";
+import { regenerationId, resumeRegeneration } from "./story/regenerate.js";
 import { createOtomeMemory, keptSources } from "./memory/memory.js";
 import { createRecallIndex } from "./memory/recall-index.js";
 import { registerAlbumRoutes } from "./routes/album.js";
@@ -58,7 +59,10 @@ let activeStore: OtomeStore | null = null;
 export async function activate({ api }: ActivationContext) {
   const { runtime } = api;
   const store = createOtomeStore(runtime.persistence.documents);
-  const handle = createHandle(runtime.logger);
+  const handle = createHandle(
+    runtime.logger,
+    async (runId) => !!(await store.readDoc(regenerationId(runId), (data) => data)),
+  );
   // One background lane (memory summaries and line packs), one story memory with its long-term recall index, one Cancel
   // and one art service (faces, places, CGs; M2b) per activation.
   const background = createBackgroundQueue(runtime);
@@ -77,6 +81,11 @@ export async function activate({ api }: ActivationContext) {
   const art = createOtomeArt({ runtime, store });
   const haptics = createOtomeHaptics(runtime);
   const deps: RouteDeps = { runtime, store, handle, memory, recall, cancellation, art, background, haptics };
+  // Finish a replacement interrupted after its durable intent was saved, before accepting any requests.
+  for (const document of await runtime.persistence.documents.list(OTOME_FORGE_PACKAGE_ID, "chapter-regeneration")) {
+    const runId = document.id.slice(0, -":chapter-regeneration".length);
+    if (document.id === regenerationId(runId)) await resumeRegeneration(deps, runId);
+  }
   // Wish's banner art paints in the background (M4); after teardown nothing more is paid for.
   let disposed = false;
   const active = () => !disposed;

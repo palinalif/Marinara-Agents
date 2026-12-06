@@ -33,6 +33,7 @@ import {
   HeartHandshake,
   KeyRound,
   Lock,
+  MoreHorizontal,
   Phone,
   Repeat,
   RotateCcw,
@@ -48,7 +49,7 @@ import { ChapterPaintCost, CostHint, usePaintsByItself } from "../../components/
 import { DeclinedPanel } from "../../components/DeclinedPanel";
 import { Dialog } from "../../components/Dialog";
 import { useCharacterOptions } from "../../hooks/use-engine-resources";
-import { cancelStoryWork, runPath, storyQueryKey, useChapter, useStory } from "../../hooks/use-reader";
+import { cancelStoryWork, chapterQueryKey, runPath, storyQueryKey, useChapter, useStory } from "../../hooks/use-reader";
 import { runQueryKey, useRun } from "../../hooks/use-run";
 import { accentOf, nameAccent } from "../../lib/accent";
 import { emptyPronouns, resolvePronouns, type PronounChoice } from "../setup/draft";
@@ -56,6 +57,7 @@ import { Pills, PronounPicker, TextField } from "../setup/parts";
 import { ARCHETYPES, ARCHETYPE_IDS } from "../../shared/archetypes";
 import type {
   ArcChoice,
+  ChapterDetail,
   ChapterView,
   LeadReason,
   PrestigeEntry,
@@ -416,6 +418,8 @@ function OpenStories({
   onOpen: (entry: OpenStoryEntry) => void;
 }) {
   const { t } = useTranslation();
+  const [menu, setMenu] = useState<string | null>(null);
+  const [regenerating, setRegenerating] = useState<{ entry: OpenStoryEntry; arc: boolean } | null>(null);
   // As the one chapter being read did: only the first row asks for its scenes' kinds.
   const detail = useChapter(runKey, entries[0]?.key ?? null);
   if (!entries.length) return null;
@@ -446,7 +450,42 @@ function OpenStories({
                   </p>
                   <h3 className="of-chapter-title">{title}</h3>
                 </div>
+                {entry.regenerate ? (
+                  <button
+                    type="button"
+                    className="of-icon-button of-glass"
+                    aria-label={t("ui.otomeForge.story.chapterActions")}
+                    aria-expanded={menu === entry.key}
+                    onClick={() => setMenu(menu === entry.key ? null : entry.key)}
+                  >
+                    <MoreHorizontal size={18} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
+              {entry.regenerate && menu === entry.key ? (
+                <>
+                  <button
+                    type="button"
+                    className="of-button of-button--quiet of-glass of-button--small"
+                    onClick={() => {
+                      setRegenerating({ entry, arc: false });
+                    }}
+                  >
+                    <RotateCcw size={15} aria-hidden="true" />
+                    {t("ui.otomeForge.story.regenerateChapter")}
+                  </button>
+                  {entry.regenerateArc ? (
+                    <button
+                      type="button"
+                      className="of-button of-button--quiet of-glass of-button--small"
+                      onClick={() => setRegenerating({ entry, arc: true })}
+                    >
+                      <RotateCcw size={15} aria-hidden="true" />
+                      {t("ui.otomeForge.story.regenerateArc")}
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
               <NodePath
                 count={entry.nodes}
                 read={entry.beatsRead}
@@ -469,7 +508,103 @@ function OpenStories({
           );
         })}
       </ul>
+      {regenerating ? (
+        <RegenerateChapterDialog
+          runKey={runKey}
+          entry={regenerating.entry}
+          arc={regenerating.arc}
+          view={view}
+          onClose={() => setRegenerating(null)}
+          onPlanned={() => {
+            onOpen(regenerating.entry);
+            setRegenerating(null);
+          }}
+        />
+      ) : null}
     </section>
+  );
+}
+
+function RegenerateChapterDialog({
+  runKey,
+  entry,
+  arc,
+  view,
+  onClose,
+  onPlanned,
+}: {
+  runKey: string;
+  entry: OpenStoryEntry;
+  arc: boolean;
+  view: RunView;
+  onClose: () => void;
+  onPlanned: () => void;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { planning, failed, stopped, plan, cancel } = usePlanChapter(runKey);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  useDialogFocus(actionRef, planning, failed);
+  const label = t(arc ? "ui.otomeForge.story.regenerateArc" : "ui.otomeForge.story.regenerateChapter");
+  const regenerate = () =>
+    plan(
+      entry.key,
+      `/chapters/${encodeURIComponent(entry.key)}/regenerate`,
+      { revision: entry.regenerate, ...(arc ? { arcRevision: entry.regenerateArc } : {}) },
+      async (_, chapter) => {
+        const key = chapterQueryKey(runKey, entry.key);
+        await queryClient.cancelQueries({ queryKey: key });
+        queryClient.setQueryData<ChapterDetail>(key, {
+          chapter,
+          beats: chapter.nodes.map(({ i }) => ({ i, state: "unwritten" })),
+        });
+        await queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
+        onPlanned();
+      },
+    );
+  return (
+    <Dialog
+      title={label}
+      onClose={planning ? undefined : onClose}
+      actions={
+        planning ? (
+          <button
+            ref={actionRef}
+            type="button"
+            className="of-button of-button--quiet of-glass"
+            onClick={() => void cancel()}
+          >
+            {t("ui.otomeForge.reader.cancel")}
+          </button>
+        ) : (
+          <button ref={actionRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
+            {t("ui.otomeForge.reader.notNow")}
+          </button>
+        )
+      }
+    >
+      {planning ? (
+        <div className="of-planning" role="status">
+          <Heart className="of-pulse" size={28} fill="currentColor" aria-hidden="true" />
+          <p className="of-body">
+            {t(arc ? "ui.otomeForge.story.regeneratingArc" : "ui.otomeForge.story.regeneratingChapter")}
+          </p>
+        </div>
+      ) : failed ? (
+        <DeclinedPanel error={failed.error} run={view} job="structured" onRetry={() => void regenerate()} />
+      ) : (
+        <>
+          <p className="of-body">
+            {t(arc ? "ui.otomeForge.story.regenerateArcWarning" : "ui.otomeForge.story.regenerateChapterWarning")}
+          </p>
+          {stopped ? <p className="of-hint">{t("ui.otomeForge.story.regenerationStopped")}</p> : null}
+          <button type="button" className="of-button of-button--primary" onClick={() => void regenerate()}>
+            <RotateCcw size={16} aria-hidden="true" />
+            {label}
+          </button>
+        </>
+      )}
+    </Dialog>
   );
 }
 
@@ -1454,7 +1589,12 @@ function usePlanChapter(runKey: string) {
   // Leaving drops the request, never the write: a plan that lands later is kept for the next visit.
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const plan = async (id: string, path: string, body: RequestBody, onPlanned: (key: string) => void) => {
+  const plan = async (
+    id: string,
+    path: string,
+    body: RequestBody,
+    onPlanned: (key: string, chapter: ChapterView) => void | Promise<void>,
+  ) => {
     if (busy.current) return;
     busy.current = true;
     const controller = new AbortController();
@@ -1467,7 +1607,7 @@ function usePlanChapter(runKey: string) {
         signal: controller.signal,
       });
       void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
-      onPlanned(chapter.key);
+      await onPlanned(chapter.key, chapter);
     } catch (error) {
       if (controller.signal.aborted) return;
       setFailed({ id, error });

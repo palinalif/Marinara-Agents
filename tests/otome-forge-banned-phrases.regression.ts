@@ -101,13 +101,12 @@ test("scenes, messages and caring messages all carry the player's own banned phr
   );
   const care = text(careNoteMessages({ world, player, unit: kai, careLine: "Ines has told you: a rough day." }));
   const line = bannedPhrasesRule(OWN);
-  for (const [kind, prompt] of Object.entries({ scene: scene(world), chat, care })) {
-    assert.ok(prompt.includes(line), `${kind} carries them`);
-  }
-  // With none, the prompt is the one before: the built-in line, and nothing of theirs.
+  for (const prompt of [chat, care]) assert.ok(prompt.includes(line));
+  const chapterLine = `- Avoid the player's banned phrases: "wet heat"; "slick folds"; "tell me to stop".`;
+  assert.ok(scene(world).includes(chapterLine));
   const before = scene(plain);
-  assert.ok(before.includes(BANNED_PHRASES_RULE) && !before.includes('"wet heat"'));
-  assert.equal(scene(world).replace(line, BANNED_PHRASES_RULE), before, "the line is all that changes");
+  assert.ok(!before.includes(BANNED_PHRASES_RULE) && !before.includes('"wet heat"'));
+  assert.equal(scene(world).replace(`\n${chapterLine}`, ""), before, "only the player's phrases change the prompt");
 });
 
 test("Settings → Content saves them as typed, refuses a list too long, and clears with an empty one", async () => {

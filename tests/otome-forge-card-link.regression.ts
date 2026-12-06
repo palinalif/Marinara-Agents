@@ -216,7 +216,11 @@ test("a linked generated love interest reads current authored canon only, and un
     assert.ok(linked.includes(marker), marker);
   for (const marker of ["UNUSED-SCENARIO", "UNUSED-GREETING", "UNUSED-EXAMPLE-DIALOGUE"])
     assert.ok(!linked.includes(marker), marker);
-  assert.ok(linked.includes("Derive everything from the CANONICAL CHARACTER CARD"));
+  assert.ok(
+    linked.includes(
+      "Use the CANONICAL CHARACTER CARD as the authority for their identity, voice and established history",
+    ),
+  );
   t.cards[0]!.data = JSON.stringify({ ...JSON.parse(t.cards[0]!.data), description: "UPDATED-AUTHORED-DESCRIPTION" });
   assert.ok((await prompt()).includes("UPDATED-AUTHORED-DESCRIPTION"), "canon is read fresh from the selected card");
 

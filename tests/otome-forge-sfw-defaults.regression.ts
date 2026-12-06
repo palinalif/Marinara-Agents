@@ -260,19 +260,20 @@ test("chapter and scene prompts keep emotional payoffs occasional and permit cha
   }
 });
 
+// Narrative lab iteration 3: main chapter prompts center the lead and move through time naturally; banner hashes stay unchanged.
 const EXPECTED_ANGST: Record<string, string> = {
   bannerDates: "c491817d41064589",
   bannerHis: "546ff1e667a60ca6",
   bannerMemories: "28fc42f9b9ae9daa",
   bannerMine: "91331a658a94deaf",
-  beat: "22918f47835c96f8",
-  beatWithCg: "848252b89a28c18b",
-  chapterPlan: "8e125084255a7fdc",
-  closer: "03e10be3a7b4825c",
+  beat: "8611e28fc375d057",
+  beatWithCg: "488440d793d71ce2",
+  chapterPlan: "4f60340a11f5175d",
+  closer: "33a94b06eb3a46b9",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "2157dbdf624230aa",
-  repairPlan: "7adc2d396b7b9b22",
-  routePlan: "7c0e096f213b9934",
+  confrontation: "d5ff4eb7cbaec585",
+  repairPlan: "31d90af514523c94",
+  routePlan: "7a530e790592e72c",
 };
 // 0.18.1: the canon writing rule names an existing world's characters, so both sets of digests moved.
 // 0.20.2: P10 and P11 open with the story context their chapter's scenes cache, so both sets' routePlan and
@@ -316,14 +317,14 @@ const EXPECTED_GENTLE: Record<string, string> = {
   bannerHis: "c7ffd0399936f83f",
   bannerMemories: "5f1b20462c759683",
   bannerMine: "a3b22a7d00fd5f5f",
-  beat: "bc3a700f5b65ef5d",
-  beatWithCg: "c279c5bc250cb403",
-  chapterPlan: "b21bb2311b4aecc5",
-  closer: "01861485bdfb6d8b",
+  beat: "21d2cfb24be5d8ce",
+  beatWithCg: "e2cdae0acff73889",
+  chapterPlan: "55db0aa520c0c753",
+  closer: "cf617089f3e5a89e",
   // 0.38.3 (#2425): P12's composure line gives each stance its situation, and its disclosure field loses its example.
-  confrontation: "b57fb60c67e4e668",
-  repairPlan: "6f6802f31b146f2f",
-  routePlan: "8f2ebc48722e47af",
+  confrontation: "9932a32477934d7e",
+  repairPlan: "44af4b602f1fe930",
+  routePlan: "7d4f42a5fd8670a7",
 };
 
 test("the SFW defaults pin scene pacing and earned character change in story and banner prompts", () => {

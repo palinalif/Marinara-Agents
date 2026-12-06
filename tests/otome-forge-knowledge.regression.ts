@@ -139,7 +139,7 @@ test("a love interest may be genuinely evil, a story may have real villains, and
   const kai = units.find((unit) => unit.id === KAI)!;
   const node = { i: 0, kind: "beat" as const, guide: "Kai speaks of the harbour's old wards.", cast: [KAI] };
   const EVIL =
-    "- A love interest may be genuinely evil, a monster or a villain, as dark as this story's Darkness allows: taming them is the point, so never soften them before the story earns it.";
+    "- A love interest may be genuinely evil if their source and the story's Darkness support it; do not invent darkness or a redemption arc for an otherwise kind character.";
   const bibleText = text(bibleMessages({ world, player, member: { unit: kai }, others: [] }));
   const prompts: Record<string, string> = {
     bible: bibleText,
@@ -154,7 +154,13 @@ test("a love interest may be genuinely evil, a story may have real villains, and
     ),
     chapterPlan: text(chapterPlanMessages({ ...input, number: 2, lead: KAI, memory: "" })),
   };
-  for (const [kind, prompt] of Object.entries(prompts)) assert.ok(prompt.includes(EVIL), kind);
+  assert.ok(bibleText.includes(EVIL));
+  for (const kind of ["scene", "chapterPlan"]) {
+    assert.match(
+      prompts[kind]!,
+      /A love interest may be genuinely evil, as dark as the story's Darkness allows; affection alone does not change their nature/u,
+    );
+  }
   const plan = text(worldPlanMessages({ world, player, cast: units.map((unit) => ({ unit })) }));
   assert.ok(!/nobody is simply a villain/u.test(plan), "the world plan may have real villains");
   assert.ok(
@@ -179,7 +185,9 @@ test("a love interest may be genuinely evil, a story may have real villains, and
   // Love alone does not make a monster good, but they may grow into a better partner as affection grows.
   const LOVE =
     "Falling for the protagonist does not make a monster good or secretly kind at once; as affection grows and they come to know the protagonist, they may become a better partner to them, in their own way.";
-  for (const [kind, prompt] of Object.entries(prompts)) assert.ok(prompt.includes(LOVE), `${kind}: love rule`);
+  assert.ok(bibleText.includes(LOVE));
+  for (const kind of ["scene", "chapterPlan"])
+    assert.match(prompts[kind]!, /affection alone does not change their nature/u);
   // Every planner reads the monster as a monster, not a human inside one.
   assert.ok(prompts.chapterPlan!.includes("each is a human, even if a monster,"));
   for (const prompt of Object.values(prompts)) assert.ok(!prompt.includes("even if inside a monster"));
@@ -439,13 +447,14 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
+// Narrative lab: iteration 2 adds the original premise to main scene context; other prompt families remain unchanged.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "1b0391ce59eb7bae",
-  callScene: "e95d1c567ecb3fc9",
-  confrontation: "5c0eb69a87cd55b0",
-  closer: "68b7a85861460288",
-  // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
-  bible: "b36699ace80507b4",
+  scene: "b6e1db1eb0daaba7",
+  callScene: "6a18afbe3536b981",
+  confrontation: "98d4dcb630d8126e",
+  closer: "676112ffee0c2bd9",
+  // Iteration 4: the bible receives the premise and preserves canon without requiring trauma or deceit.
+  bible: "d3e48621503e63d8",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
   // 0.20.2: P17 is cached: the same words, its user part split before the thread now, so both digests moved.
   // 2026-11-14 (0.29.0): P17's HARD RULES gained the no-echo line and the plain-texting line, so both moved again.
@@ -463,15 +472,15 @@ const STAGING_OTHERS: Record<string, string> = {
   datePlan: "44159154e3f2cfa0",
 };
 
-test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {
-  // Players saw a world drift to a period look: the premise reached no planner and the world plan never kept its era.
-  // The maintainer's limits (2026-11-05): the premise goes only to the arc and chapter planners, and the outfit and
-  // place tags name no era; every other prompt sends what it sent.
+test("the main story reads the premise as setup; other planners keep their world-only premise", () => {
+  // Keep the earlier world-drift regression and the narrow boundary for side stories, while grounding the main story
+  // in the player's original premise. An intended event is not canon until played.
   const base = inputs();
   const PREMISE =
     "PREMISE-MARK: a glass tower in a modern city, where a night-shift analyst finds a file that should not exist.";
   const SETTING = "SETTING-MARK: a modern city of glass towers, late trains and phones that never sleep.";
-  // Read for the world alone, never for its events (its opening is P2's openingSituation); an au extra story leaves it.
+  // The side-story planners still read the premise for the world alone.
+  const MAIN = `The player's original premise: ${PREMISE}\nThe premise is the primary authority for the story’s roles, goals and intended situation; generated setting and plans serve it. Played events and choices determine what has actually happened; future events and private facts remain subject to the scene's plan and characters' knowledge.`;
   const LINE = `The player's premise, read only for its genre, era and technology, which the story keeps: ${PREMISE}`;
   const EXTRA = `The player's premise, read only for its genre, era and technology, which an extra story keeps unless its kind is au (an au imagines another world on purpose): ${PREMISE}`;
   const build = (premise: string) => {
@@ -550,18 +559,17 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   const withPremise = build(PREMISE);
   const without = build("");
 
-  // The planners read the premise once, right after the setting, and only that line is new.
+  // Every planner gets the premise once; main chapters use the broader grounding, other story types retain their original scope.
   for (const [kind, messages] of Object.entries(withPremise.planners)) {
     const prompt = text(messages);
-    const line = kind === "extraStoryPlan" ? EXTRA : LINE;
+    const line = kind === "arcPlan" || kind === "chapterPlan" ? MAIN : kind === "extraStoryPlan" ? EXTRA : LINE;
     assert.equal(prompt.split(line).length - 1, 1, `${kind} reads the premise once`);
     assert.equal(prompt.split(PREMISE).length - 1, 1, `${kind}: in that line alone`);
     assert.ok(prompt.includes(SETTING), `${kind} keeps the setting`);
     const bare = text(without.planners[kind as keyof typeof withPremise.planners]);
-    // P5 opens its own part with the line and a blank, P10 and P11 (0.20.2, the same cached layout) with the line;
-    // the others put it on the line after the setting.
-    const own = kind === "chapterPlan" || kind === "routePlan" || kind === "repairPlan";
-    const added = kind === "chapterPlan" ? `${line}\n\n` : `${line}\n`;
+    // P10 and P11 open their own part with the line; the main story puts it in WORLD.
+    const own = kind === "routePlan" || kind === "repairPlan";
+    const added = `${line}\n`;
     assert.equal(prompt.replace(added, ""), bare, `${kind}: only the line is new`);
     if (own) assert.ok(messages.at(-1)!.content.startsWith(added), `${kind}: its own part opens with it`);
     else assert.ok(prompt.includes(`WORLD\n${SETTING}\n${line}\n`), `${kind}: after the setting`);
@@ -573,40 +581,56 @@ test("only the arc and chapter planners read the premise, for its world alone; t
     assert.ok(prompt.includes("call (a call from afar, only voices)"), kind);
     assert.ok(!prompt.includes("a phone call"), kind);
   }
-  // P5's story context is the scenes' cached prefix: the premise stays out of it, in the plan's own part.
-  const [context, , ...own] = withPremise.planners.chapterPlan;
+  // P5's story context is the scenes' cached prefix, including the original premise.
+  const [context] = withPremise.planners.chapterPlan;
   assert.equal(context!.content, withPremise.others.scene[0]!.content, "P5 and the scene share the story context");
-  assert.ok(!context!.content.includes(PREMISE), "the shared story context carries no premise");
-  assert.ok(own.at(-1)!.content.startsWith(`${LINE}\n\n`), "P5's own part opens with the premise");
+  assert.ok(context!.content.includes(MAIN), "the shared story context carries the original premise");
   assert.deepEqual(
     build(PREMISE).planners.chapterPlan,
     withPremise.planners.chapterPlan,
     "the same bytes on every call",
   );
 
-  // Every other prompt never reads the premise, and sends exactly what it sent on staging.
+  // The main scene, call, confrontation and closer share the premise. Other prompt families remain unchanged.
   for (const [kind, messages] of Object.entries(withPremise.others)) {
-    assert.ok(!text(messages).includes("PREMISE-MARK"), `${kind} never reads the premise`);
-    assert.deepEqual(messages, without.others[kind as keyof typeof withPremise.others], `${kind} is unchanged`);
+    const bare = without.others[kind as keyof typeof withPremise.others];
+    if (["scene", "callScene", "confrontation", "closer"].includes(kind)) {
+      assert.equal(text(messages).split(PREMISE).length - 1, 1, `${kind} reads the premise once`);
+      assert.ok(messages[0]!.content.includes(MAIN), `${kind}: shared context`);
+      assert.equal(text(messages).replace(`${MAIN}\n`, ""), text(bare), `${kind}: only the premise changes`);
+    } else if (kind === "bible") {
+      const added = `Original premise: ${PREMISE}\n`;
+      assert.ok(text(messages).includes(added), "the character bible also reads the original premise");
+      assert.equal(text(messages).replace(added, ""), text(bare));
+    } else {
+      assert.ok(!text(messages).includes("PREMISE-MARK"), `${kind} never reads the premise`);
+      assert.deepEqual(messages, bare, `${kind} is unchanged`);
+    }
   }
   const digest = (messages: unknown) =>
     createHash("sha256").update(JSON.stringify(messages)).digest("hex").slice(0, 16);
   assert.deepEqual(
     Object.fromEntries(Object.entries(withPremise.others).map(([kind, messages]) => [kind, digest(messages)])),
     STAGING_OTHERS,
-    "every other prompt is staging's",
+    "prompt snapshots change only on purpose",
   );
 
   // The world plan keeps the premise's era and technology, and an existing world its canon.
   const plan = text(withPremise.worldPlan);
   assert.ok(
     plan.includes(
-      "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous.",
+      "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its relevant institutions and everyday life.",
     ),
   );
   assert.ok(
     plan.includes(
       "- Keep the premise's genre, era and technology: never move the story to another period, and never add a technology or aesthetic its world does not have (in an existing world, its canon decides).",
+    ),
+  );
+
+  assert.ok(
+    plan.includes(
+      "Include the protagonist's role, immediate purpose and relevant unfamiliar world terms from the premise.",
     ),
   );
 
@@ -651,4 +675,41 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   assert.ok(en["ui.otomeForge.setup.premisePlaceholder"], "the placeholder is still there");
   assert.doesNotMatch(en["ui.otomeForge.setup.premisePlaceholder"]!, /clockwork/iu);
   assert.doesNotMatch(readFileSync(join(root, "packages/otome-forge/client.js"), "utf8"), /clockwork/iu);
+});
+
+test("narrative lab iteration 4: the world and bible prompts establish the situation without playing the first encounter", () => {
+  const { world, units, player } = inputs();
+  const premise = "Ines just moved to town and is meeting two siblings for the first time.";
+  const setup = { ...world, premise, mysteryEnabled: false };
+  const cast = units.map((unit) => ({
+    unit: { ...unit, cardId: "card-" + unit.id },
+    canon: {
+      description: "Two siblings, never met Ines.",
+      personality: "Openly affectionate.",
+      backstory: "Grew up together.",
+      appearance: "Adult.",
+    },
+  }));
+  const plan = text(worldPlanMessages({ world: setup, player, cast }));
+  assert.match(plan, /starting location and immediate objective, just before the first meaningful encounter/);
+  assert.match(plan, /Do not write dialogue, introductions, invitations, relationship developments/);
+  assert.match(plan, /avoid inventing institutional procedures, metrics or obligations/);
+  assert.match(plan, /Preserve existing ties from cards and lore/);
+  assert.match(plan, /have not met unless their prior acquaintance is established/);
+  assert.ok(plan.includes(premise));
+  assert.ok(plan.includes("Two siblings, never met Ines."));
+
+  const bibleText = text(bibleMessages({ world: setup, player, member: cast[0]!, others: cast.slice(1) }));
+  assert.ok(bibleText.includes("Original premise: " + premise));
+  assert.match(bibleText, /do not invent trauma, tragedy or deception/);
+  assert.match(bibleText, /may also be completely sincere/);
+  assert.match(bibleText, /No one needs to deliberately conceal them/);
+  assert.match(bibleText, /at least one secret has revealAt.stage 4/i);
+  assert.match(bibleText, /Future arc seeds are possibilities, not memories/);
+  assert.match(bibleText, /use the established history and stance/);
+  assert.doesNotMatch(bibleText, /Before stage 4, tenderness costs|taming them is the point/);
+  const mystery = text(
+    bibleMessages({ world: { ...setup, mysteryEnabled: true }, player, member: cast[0]!, others: cast.slice(1) }),
+  );
+  assert.match(mystery, /one of them carries the piece of the mystery they hold/);
 });

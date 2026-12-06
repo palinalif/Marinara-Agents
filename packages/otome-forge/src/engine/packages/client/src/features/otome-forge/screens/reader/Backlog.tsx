@@ -5,12 +5,12 @@
 // ──────────────────────────────────────────────
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Square, Star, Volume2 } from "lucide-react";
+import { Copy, Square, Star, Volume2 } from "lucide-react";
 import { Dialog } from "../../components/Dialog";
 import type { SpeakOutcome } from "../../hooks/use-otome-audio";
 import type { LogEntry } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
-import { voiceOf } from "../../lib/reader-state";
+import { backlogLine, backlogText } from "../../lib/reader-state";
 import type { LiId, RunLiView } from "../../shared/api-types";
 
 interface BacklogProps {
@@ -36,6 +36,37 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState<string | null>(null);
+  const manualRef = useRef<HTMLTextAreaElement>(null);
+  const labels = {
+    aftermath: t("ui.otomeForge.reader.aftermath"),
+    yourThought: t("ui.otomeForge.reader.yourThought"),
+    thinking: t("ui.otomeForge.reader.thinking"),
+  };
+  useEffect(() => {
+    if (manualCopy !== null) {
+      manualRef.current?.focus();
+      manualRef.current?.select();
+    }
+  }, [manualCopy]);
+  const copy = async () => {
+    const text = backlogText(
+      entries.map(({ line }) => line),
+      lis,
+      protagonist,
+      labels,
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setManualCopy(null);
+    } catch {
+      // The clipboard API is unavailable on some LAN HTTP origins. Let the player copy selected text instead.
+      setCopied(false);
+      setManualCopy(text);
+    }
+  };
   // Opens on the newest line, once the dialog has laid out.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -77,29 +108,42 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
       onClose={onClose}
       initialFocus={closeRef}
       actions={
-        <button ref={closeRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
-          {t("ui.otomeForge.reader.backlogClose")}
-        </button>
+        <>
+          <button
+            type="button"
+            className="of-button of-button--quiet of-glass"
+            disabled={!entries.length}
+            onClick={() => void copy()}
+          >
+            <Copy size={16} aria-hidden="true" />
+            {t(copied ? "ui.otomeForge.reader.logCopied" : "ui.otomeForge.reader.copyLog")}
+          </button>
+          <button ref={closeRef} type="button" className="of-button of-button--quiet of-glass" onClick={onClose}>
+            {t("ui.otomeForge.reader.backlogClose")}
+          </button>
+        </>
       }
     >
+      {manualCopy !== null ? (
+        <div>
+          <p className="of-hint">{t("ui.otomeForge.reader.copyLogManual")}</p>
+          <textarea
+            ref={manualRef}
+            rows={5}
+            className="of-input"
+            readOnly
+            value={manualCopy}
+            aria-label={t("ui.otomeForge.reader.copyLog")}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </div>
+      ) : null}
       {entries.length ? (
         <ol ref={listRef} className="of-log" tabIndex={0} aria-label={t("ui.otomeForge.reader.backlog")}>
           {entries.map((entry) => {
             const { line } = entry;
             const aftermath = line.kind === "aftermath";
-            const text = aftermath ? t("ui.otomeForge.reader.aftermath") : line.segment.text;
-            const voice = voiceOf(line.segment, lis, protagonist);
-            const thought = voice.kind !== "narration" && voice.thought;
-            const who =
-              voice.kind === "li"
-                ? voice.li.name
-                : voice.kind === "protagonist"
-                  ? thought
-                    ? t("ui.otomeForge.reader.yourThought")
-                    : protagonist
-                  : voice.kind === "other"
-                    ? voice.name
-                    : "";
+            const { text, voice, thought, who, heading } = backlogLine(line, lis, protagonist, labels);
             const li = voice.kind === "li" ? voice.li : null;
             const kept = starred.has(entry.ref);
             return (
@@ -111,12 +155,7 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
                 style={li ? ({ "--of-li-accent": accentOf(li) } as CSSProperties) : undefined}
               >
                 <div className="of-log-text">
-                  {who ? (
-                    <span className="of-log-who">
-                      {who}
-                      {li && thought ? ` · ${t("ui.otomeForge.reader.thinking")}` : ""}
-                    </span>
-                  ) : null}
+                  {heading ? <span className="of-log-who">{heading}</span> : null}
                   <span className="of-log-said">{text}</span>
                 </div>
                 {!aftermath && voices?.can(entry) ? (
@@ -167,6 +206,7 @@ export function Backlog({ entries, lis, protagonist, starred, onStar, voice: voi
       </div>
       <div className="of-live" role="status" aria-live="polite">
         {voiceStatus ? <p className="of-hint">{voiceStatus}</p> : null}
+        {copied ? <span>{t("ui.otomeForge.reader.logCopied")}</span> : null}
       </div>
     </Dialog>
   );

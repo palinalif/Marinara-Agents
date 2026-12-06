@@ -282,6 +282,44 @@ export function voiceOf(segment: Segment, lis: readonly RunLiView[], protagonist
   return li ? { kind: "li", li, thought } : { kind: "other", name: segment.speaker.trim(), thought };
 }
 
+/** The visible backlog label and text, shared with its plain-text export. */
+export function backlogLine(
+  line: ReaderLine,
+  lis: readonly RunLiView[],
+  protagonist: string,
+  labels: { aftermath: string; yourThought: string; thinking: string },
+) {
+  const voice = voiceOf(line.segment, lis, protagonist);
+  const thought = voice.kind !== "narration" && voice.thought;
+  const who =
+    voice.kind === "li"
+      ? voice.li.name
+      : voice.kind === "protagonist"
+        ? thought
+          ? labels.yourThought
+          : protagonist
+        : voice.kind === "other"
+          ? voice.name
+          : "";
+  const heading = who && thought && voice.kind !== "protagonist" ? `${who} · ${labels.thinking}` : who;
+  const text = line.kind === "aftermath" ? labels.aftermath : line.segment.text;
+  return { voice, thought, who, heading, text };
+}
+
+export function backlogText(
+  lines: readonly ReaderLine[],
+  lis: readonly RunLiView[],
+  protagonist: string,
+  labels: Parameters<typeof backlogLine>[3],
+) {
+  return lines
+    .map((line) => {
+      const { heading, text } = backlogLine(line, lis, protagonist, labels);
+      return heading ? `${heading}: ${text}` : text;
+    })
+    .join("\n\n");
+}
+
 export interface OnStage {
   /** The love interest the face plate shows, or null when the story has none to show yet. */
   li: RunLiView | null;

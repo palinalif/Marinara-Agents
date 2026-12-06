@@ -78,12 +78,35 @@ export interface OtomeLogger {
   error(error: unknown, message: string, ...args: unknown[]): void;
 }
 
-export type Handle = (run: (request: OtomeRequest) => Promise<unknown>) => RouteHandler;
+export type Handle = (run: (request: OtomeRequest) => Promise<unknown>, mode?: "exclusive" | "cancel") => RouteHandler;
 
 /** Wraps route bodies so known failures reach the client as { error, code } and the rest are logged once. */
-export function createHandle(logger: OtomeLogger): Handle {
-  return (run) => async (request, reply) => {
+export function createHandle(logger: OtomeLogger, pendingRegeneration?: (runId: string) => Promise<boolean>): Handle {
+  const active = new Map<string, number>();
+  const exclusive = new Set<string>();
+  // A regeneration replaces several documents. No other request for that story may be in flight while it does so.
+  // Cancel bypasses the gate so it can stop the model call; other stories remain usable.
+  return (run, mode) => async (request, reply) => {
+    const candidate = param(request, "run");
+    const key = isRunKey(candidate) && mode !== "cancel" ? candidate : null;
+    let entered = false;
     try {
+      if (key) {
+        const count = active.get(key) ?? 0;
+        if (exclusive.has(key) || (mode === "exclusive" && count)) {
+          throw new OtomeForgeError(409, "Wait for the current story request to finish.", "busy");
+        }
+        active.set(key, count + 1);
+        if (mode === "exclusive") exclusive.add(key);
+        entered = true;
+        if (mode !== "exclusive" && pendingRegeneration && (await pendingRegeneration(runIdOf(key)))) {
+          throw new OtomeForgeError(
+            409,
+            "A chapter replacement is interrupted. Restart the server to finish it.",
+            "busy",
+          );
+        }
+      }
       return await run(request);
     } catch (error) {
       if (error instanceof OtomeForgeError) {
@@ -107,6 +130,13 @@ export function createHandle(logger: OtomeLogger): Handle {
       }
       logger.error(error, "Otome Hearth request failed: %s %s", request.method ?? "", request.url ?? "");
       return reply.status(500).send({ error: "Otome Hearth could not complete the request." });
+    } finally {
+      if (key && entered) {
+        const count = (active.get(key) ?? 1) - 1;
+        if (count) active.set(key, count);
+        else active.delete(key);
+        if (mode === "exclusive") exclusive.delete(key);
+      }
     }
   };
 }

@@ -90,7 +90,7 @@ export const WebRowSchema: ZodType<WebRow> = z.object({
   secret: text().optional(),
 });
 
-const MysterySchema: ZodType<World["mystery"]> = z.object({
+export const MysterySchema: ZodType<World["mystery"]> = z.object({
   question: text(),
   truth: text(),
   pieces: z.record(z.string(), z.object({ piece: text(), reasonToHide: text() })),
@@ -227,6 +227,7 @@ export function normalizeWorld(data: unknown): World {
       language: z.string().min(1),
       createdAt: z.string(),
       setting: z.string(),
+      mysteryEnabled: z.boolean().optional(),
       mystery: MysterySchema,
       web: (value) => validItems(WebRowSchema, value),
       openingSituation: z.string(),

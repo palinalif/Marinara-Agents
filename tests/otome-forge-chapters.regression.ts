@@ -235,7 +235,7 @@ test("a chapter plan keeps the shape: 6–9 nodes, 1–2 moments, one confrontat
   );
 });
 
-test("#2627: a cast of one plans main chapters without a Foil; two or more still need one", () => {
+test("#2627: a chapter can focus on its Lead alone regardless of cast size", () => {
   const nodes = (planReply().nodes as Array<{ cast: string[] }>).map((node) => ({ ...node, cast: [KAI] }));
   const { foil: _foil, ...noFoil } = planReply({ nodes });
   const kai = CAST.slice(0, 1);
@@ -245,7 +245,10 @@ test("#2627: a cast of one plans main chapters without a Foil; two or more still
     assert.ok(typeof plan !== "string" && !("foil" in plan), "and the chapter names none");
   }
   for (const units of [CAST.slice(0, 2), CAST]) {
-    assert.match(String(normalizeChapterPlan(parse(noFoil), context({ units }))), /foil must be the id of a love/);
+    const ledger = { ...noFoil.ledger, offscreen: units.slice(1).map((unit) => ({ li: unit.id, line: "At home." })) };
+    const plan = normalizeChapterPlan(parse({ ...noFoil, ledger }), context({ units }));
+    assert.equal(typeof plan, "object", String(plan));
+    assert.ok(typeof plan !== "string" && !("foil" in plan));
   }
 
   const cards = CAST.map((li) => ({ ...normalizeUnit({}), id: li.id, name: li.name, pronouns: HE, bible: bible() }));
@@ -266,7 +269,7 @@ test("#2627: a cast of one plans main chapters without a Foil; two or more still
   for (const line of [
     "\nPlan main chapter 2: one Lead love interest (given). The chapter is told as 6 to 9 nodes in play order;",
     '\n{"title": "...", "tags": ["..."], "summary": "...", "nodes": [',
-    "\n- The Lead is in most nodes and in the climax, if any.\n",
+    "The Lead is in most nodes and in the climax, if any.\n",
   ]) {
     assert.ok(one.includes(line), line);
   }
@@ -274,29 +277,29 @@ test("#2627: a cast of one plans main chapters without a Foil; two or more still
   for (const units of [cards.slice(0, 2), cards]) {
     const many = prompt(units);
     for (const line of [
-      "\nPlan main chapter 2: one Lead love interest (given) and one Foil you pick from the others. The chapter is told",
+      "\nPlan main chapter 2: one Lead love interest (given) and, optionally, a Foil if another love interest has a natural part. The chapter is told",
       '\n{"title": "...", "tags": ["..."], "foil": "<love interest id>", "summary": "...", "nodes": [',
-      "\n- The Lead is in most nodes and in the climax, if any; the Foil appears in at least one node. The Foil's goal",
-      "\nTHE OTHERS (full bibles; pick the Foil from these)\n",
+      "\n- The Foil is optional. Include one only if another love interest has a natural role",
+      "\nTHE OTHERS (full bibles; available if the chapter calls for them)\n",
     ]) {
       assert.ok(many.includes(line), line);
     }
   }
 });
 
-test("chapter 1 brings in every love interest, and every absent one gets an off-screen line", () => {
+test("chapter 1 can leave introductions for later; absent love interests still get off-screen lines", () => {
   const nodes = (planReply().nodes as Array<{ cast: string[] }>).map((node) => ({
     ...node,
     cast: node.cast.filter((li) => li !== SOL),
   }));
-  assert.match(String(normalizeChapterPlan(parse(planReply({ nodes })), context())), /every love interest.*li-sol/);
+  assert.match(String(normalizeChapterPlan(parse(planReply({ nodes })), context())), /offscreen.*li-sol-ef56/);
   const later = context({ number: 2 });
   assert.match(String(normalizeChapterPlan(parse(planReply({ nodes })), later)), /offscreen.*li-sol-ef56/);
   const plan = normalizeChapterPlan(
     parse(
       planReply({ nodes, ledger: { ...planReply().ledger, offscreen: [{ li: "Sol", line: "Sol drank alone." }] } }),
     ),
-    later,
+    context(),
   );
   assert.equal(typeof plan, "object");
   if (typeof plan !== "string") assert.deepEqual(plan.ledger.offscreen, [{ li: SOL, line: "Sol drank alone." }]);
