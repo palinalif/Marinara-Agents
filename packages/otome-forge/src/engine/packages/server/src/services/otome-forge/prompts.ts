@@ -379,7 +379,7 @@ import {
   revealAt,
 } from "./schemas/story-arc.js";
 import { STICKER_LABEL_MAX, STICKER_LOOK_MAX } from "./schemas/unit.js";
-import { type CastMember, castOf } from "./setup/cast.js";
+import { type CastMember, type SceneVoice, castOf } from "./setup/cast.js";
 import type { ArcPlanInput as StoryArcPlanInput } from "./story/arc.js";
 import {
   ANGST_TYPES,
@@ -2337,6 +2337,21 @@ export function sceneCardBlock(
     .join("\n");
 }
 
+/** An author's examples are style references, not events in the story. Keep the budget per character bounded. */
+function sceneVoiceBlock(unit: Unit, voice: SceneVoice | undefined): string {
+  if (!voice) return "";
+  const fields = {
+    personality: sliceTextToTokenBudget(voice.personality, 300),
+    exampleDialogue: sliceTextToTokenBudget(voice.exampleDialogue, 400),
+  };
+  if (!fields.personality && !fields.exampleDialogue) return "";
+  return [
+    `AUTHORED CHARACTER VOICE FOR ${unit.name} (writer's reference):`,
+    JSON.stringify(fields),
+    "Use the authored personality and examples to guide original dialogue and behavior in this scene. Examples illustrate voice, not events or shared history. Keep the story's current relationship, knowledge and content boundaries; respect the player's explicit bible edits.",
+  ].join("\n");
+}
+
 // ── The story prompts' cached layout (#2066) ──
 // P5, P6, P12 and P12c open with the same story context, a system message of its own (storyContext): the rules every
 // story prompt shares (pacing, the writing rules, the content contract for the whole cast), the world, the protagonist,
@@ -3146,6 +3161,8 @@ export interface BeatMessagesInput {
   player: Player;
   /** Every love interest; the cast present is `node.cast`. */
   units: readonly Unit[];
+  /** Current authored personality/dialogue for the linked cards in this scene, not saved in story state. */
+  voices?: ReadonlyMap<LiId, SceneVoice>;
   state: RunState;
   chapter: Pick<
     Chapter,
@@ -3218,6 +3235,7 @@ export function beatMessages({
   friends,
   player,
   units,
+  voices,
   state,
   chapter,
   node,
@@ -3319,6 +3337,7 @@ export function beatMessages({
       .map((unit) =>
         [
           sceneCardBlock(unit, cardState(unit.id), node.resolves ?? []),
+          sceneVoiceBlock(unit, voices?.get(unit.id)),
           // #2156: never a date's scenes, as never its plan (P26).
           date ? "" : upsetLine(unit, cardState(unit.id)),
           knowsAboutYou(unit, cardState(unit.id)),
@@ -4082,6 +4101,7 @@ export function confrontationMessages(input: ConfrontationMessagesInput): OtomeM
       .map((unit) =>
         [
           sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
+          sceneVoiceBlock(unit, input.voices?.get(unit.id)),
           upsetLine(unit, liStateOf(state, unit.id)),
           unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",
         ]
@@ -4195,6 +4215,7 @@ export function closerMessages(input: ConfrontationMessagesInput): OtomeMessage[
       .map((unit) =>
         [
           sceneCardBlock(unit, cardStateOf(state, unit.id), node.resolves ?? []),
+          sceneVoiceBlock(unit, input.voices?.get(unit.id)),
           upsetLine(unit, liStateOf(state, unit.id)),
           // The partner's notebook (#1945), as P12 gives the opponent theirs; a bystander's is never here.
           unit.id === li ? knowsAboutYou(unit, liStateOf(state, li)) : "",

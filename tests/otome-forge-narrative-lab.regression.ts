@@ -70,6 +70,8 @@ test("first-meeting lab: capture the real opening prompt with the same setup on 
   assert.ok(prompt.includes(guide));
   assert.match(prompt, /She has never met the keepers/);
   assert.doesNotMatch(prompt, /MYSTERY-TRUTH|HIDDEN-TRUTH/);
+  assert.ok(prompt.includes(kaiPersonality), "the linked character personality must reach the first scene");
+  assert.ok(prompt.includes(kaiExample), "the authored example dialogue must reach the first scene");
   assert.ok(!prompt.includes(mireilleExample), "an absent character's example must not leak into the scene");
   const path = process.env.OTOME_NARRATIVE_CAPTURE;
   if (path) {

@@ -29,6 +29,7 @@ export interface CardFields {
   personality: string;
   backstory: string;
   appearance: string;
+  exampleDialogue: string;
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -67,6 +68,7 @@ function cardFields(stored: unknown): CardFields | null {
     personality: str(data.personality),
     backstory: str(extensions.backstory) || str(data.backstory),
     appearance: str(extensions.appearance) || str(data.appearance),
+    exampleDialogue: str(data.mes_example) || str(data.messageExample),
   };
 }
 
@@ -186,6 +188,37 @@ export async function castOf(
     unit,
     ...(forgeCardCanon ? { canon: forgeCardCanon } : {}),
   }));
+}
+
+/** Authored characterization for the scene writer, without the card's biography or roleplay scenario. */
+export type SceneVoice = Pick<CardFields, "personality" | "exampleDialogue">;
+
+/** Only linked cards of characters in this scene; read current values, never persist them in the run. */
+export async function sceneVoices(
+  runtime: Pick<CapabilityRuntimeHost, "resources" | "logger">,
+  units: readonly Unit[],
+): Promise<ReadonlyMap<LiId, SceneVoice>> {
+  const reads = new Map<string, Promise<CardFields | null>>();
+  const voices = await Promise.all(
+    units.map(async (unit): Promise<[LiId, SceneVoice] | null> => {
+      if (unit.source !== "card" || !unit.cardId) return null;
+      const id = unit.cardId;
+      if (!reads.has(id)) {
+        reads.set(
+          id,
+          readCard(runtime, id).catch(() => {
+            runtime.logger.warn("[otome-forge] Cannot read linked card %s for scene voice; using saved bible", id);
+            return null;
+          }),
+        );
+      }
+      const card = await reads.get(id);
+      return card && (card.personality || card.exampleDialogue)
+        ? [unit.id, { personality: card.personality, exampleDialogue: card.exampleDialogue }]
+        : null;
+    }),
+  );
+  return new Map(voices.filter((entry) => entry !== null));
 }
 
 // ── P1's reply: a premise suggestion (the prompt: S/prompts.ts premiseMessages) ──

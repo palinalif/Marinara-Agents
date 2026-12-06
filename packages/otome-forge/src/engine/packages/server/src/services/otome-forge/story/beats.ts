@@ -141,7 +141,7 @@ import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js"
 import { normalizeBeat, normalizeChapter } from "../schemas/story.js";
 import { normalizeUnit } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
-import { withPersonaStoryAbout } from "../setup/cast.js";
+import { sceneVoices, withPersonaStoryAbout } from "../setup/cast.js";
 import { applyChoiceEffects } from "../state/relationship.js";
 import { payClearing, payFriends, readBeatToEnd } from "../state/rewards.js";
 import { countedNow, gateShut, healRupture, passGate } from "../state/stages.js";
@@ -1399,6 +1399,7 @@ async function generateBeat(
     world: run.world,
     player: dressedRun.player,
     units: castUnits(dressedRun),
+    voices: await sceneVoices(deps.runtime, opponent && !present.includes(opponent) ? [...present, opponent] : present),
     ...(looks ? { looks } : {}),
     state: pov && chapter.hisSide ? stateAtMoment(run.state, pov, chapter.hisSide) : run.state,
     chapter,
