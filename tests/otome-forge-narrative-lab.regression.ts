@@ -12,6 +12,8 @@ import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/serve
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import { KAI, MIR, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
 
+const premise =
+  "Ines has been hired to evaluate the harbour keepers’ navigation equipment, not to audit their paperwork.";
 const guide = "On her first day at the harbour, Ines meets Kai for the first time. He asks what she is working on.";
 const kaiPersonality = "Enthusiastic, playful and informal; makes terrible puns when nervous.";
 const kaiExample = "{{char}}: Oh, brilliant! A little light reading, get it?";
@@ -52,6 +54,7 @@ async function captureOpening() {
   }
   await t.store.mutateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
+    premise,
     openingSituation: "Ines starts her first day as a temporary harbour clerk. She has never met the keepers.",
   }));
   const planned = await t.call("POST", "/runs/:run/chapters/next", { lead: KAI });
@@ -61,13 +64,23 @@ async function captureOpening() {
   await t.settle();
   const call = t.calls.find(({ messages }) => messages.at(-1)?.content.includes("Narrate node 1 of"));
   assert.ok(call, "the first scene must reach the narration provider");
-  return call.messages;
+  const planner = t.calls.find(({ messages }) =>
+    messages.some(({ content }) => content.includes("Plan main chapter 1:")),
+  );
+  assert.ok(planner, "the chapter plan must reach the planning provider");
+  return { messages: call.messages, planner: planner.messages };
 }
 
 test("first-meeting lab: capture the real opening prompt with the same setup on every run", async () => {
-  const messages = await captureOpening();
+  const { messages, planner } = await captureOpening();
   const prompt = messages.map(({ content }) => content).join("\n\n");
   assert.ok(prompt.includes(guide));
+  assert.equal(prompt.split(premise).length - 1, 1, "the original premise reaches the narrator exactly once");
+  const planPrompt = planner.map(({ content }) => content).join("\n\n");
+  assert.equal(planPrompt.split(premise).length - 1, 1, "the planner sees the same premise once");
+  assert.match(planPrompt, /Establish the protagonist's role and immediate objective/);
+  assert.match(prompt, /Explain unfamiliar roles, terms and tasks/);
+  assert.match(prompt, /Played events and choices determine what has actually happened/);
   assert.match(prompt, /Introduce characters when they first meet/);
   assert.match(prompt, /Ground familiarity in their established history/);
   assert.doesNotMatch(prompt, /I-Have-Good-Theory-Of-Mind|Never use these overused phrases or patterns:/);

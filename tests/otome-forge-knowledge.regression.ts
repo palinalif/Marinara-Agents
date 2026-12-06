@@ -447,12 +447,12 @@ test("a scene knows what the protagonist wears in it, as it does a love interest
 // 2026-12-05 (0.58.3, #2629): the writing rules say an open grievance shows in how its holder treats the other, the
 // scenes' choice effects ask for options that can hurt a love interest, and the confrontation's walkout and the
 // closer's shut say the hurt lasts until it is mended, so every prompt here moved.
-// Narrative lab: the scene context changed; non-chapter prompts remain on the staging hashes.
+// Narrative lab: iteration 2 adds the original premise to main scene context; other prompt families remain unchanged.
 const STAGING_OTHERS: Record<string, string> = {
-  scene: "26756c5742b5e925",
-  callScene: "25073b06a79dd575",
-  confrontation: "06f27dafbfe1b8c8",
-  closer: "66da44de8d4e5f54",
+  scene: "6b2db984a4c897bb",
+  callScene: "0b32e4e994a591d2",
+  confrontation: "709c70d30d539bbb",
+  closer: "5ff054416a87e27e",
   // #2646 (0.61.0): P3 gained hasAlternateForm / alternateForm for disguises and transformations.
   bible: "b36699ace80507b4",
   // #2156: P17's one exception to "no meeting the story must keep", his invitation to clear the air.
@@ -472,15 +472,15 @@ const STAGING_OTHERS: Record<string, string> = {
   datePlan: "44159154e3f2cfa0",
 };
 
-test("only the arc and chapter planners read the premise, for its world alone; the world plan keeps it (0.8.7)", () => {
-  // Players saw a world drift to a period look: the premise reached no planner and the world plan never kept its era.
-  // The maintainer's limits (2026-11-05): the premise goes only to the arc and chapter planners, and the outfit and
-  // place tags name no era; every other prompt sends what it sent.
+test("the main story reads the premise as setup; other planners keep their world-only premise", () => {
+  // Keep the earlier world-drift regression and the narrow boundary for side stories, while grounding the main story
+  // in the player's original premise. An intended event is not canon until played.
   const base = inputs();
   const PREMISE =
     "PREMISE-MARK: a glass tower in a modern city, where a night-shift analyst finds a file that should not exist.";
   const SETTING = "SETTING-MARK: a modern city of glass towers, late trains and phones that never sleep.";
-  // Read for the world alone, never for its events (its opening is P2's openingSituation); an au extra story leaves it.
+  // The side-story planners still read the premise for the world alone.
+  const MAIN = `The player's original premise: ${PREMISE}\nUse its roles, goals and intended situation to ground the story. Played events and choices determine what has actually happened; future events and private facts remain subject to the scene's plan and characters' knowledge.`;
   const LINE = `The player's premise, read only for its genre, era and technology, which the story keeps: ${PREMISE}`;
   const EXTRA = `The player's premise, read only for its genre, era and technology, which an extra story keeps unless its kind is au (an au imagines another world on purpose): ${PREMISE}`;
   const build = (premise: string) => {
@@ -559,18 +559,17 @@ test("only the arc and chapter planners read the premise, for its world alone; t
   const withPremise = build(PREMISE);
   const without = build("");
 
-  // The planners read the premise once, right after the setting, and only that line is new.
+  // Every planner gets the premise once; main chapters use the broader grounding, other story types retain their original scope.
   for (const [kind, messages] of Object.entries(withPremise.planners)) {
     const prompt = text(messages);
-    const line = kind === "extraStoryPlan" ? EXTRA : LINE;
+    const line = kind === "arcPlan" || kind === "chapterPlan" ? MAIN : kind === "extraStoryPlan" ? EXTRA : LINE;
     assert.equal(prompt.split(line).length - 1, 1, `${kind} reads the premise once`);
     assert.equal(prompt.split(PREMISE).length - 1, 1, `${kind}: in that line alone`);
     assert.ok(prompt.includes(SETTING), `${kind} keeps the setting`);
     const bare = text(without.planners[kind as keyof typeof withPremise.planners]);
-    // P5 opens its own part with the line and a blank, P10 and P11 (0.20.2, the same cached layout) with the line;
-    // the others put it on the line after the setting.
-    const own = kind === "chapterPlan" || kind === "routePlan" || kind === "repairPlan";
-    const added = kind === "chapterPlan" ? `${line}\n\n` : `${line}\n`;
+    // P10 and P11 open their own part with the line; the main story puts it in WORLD.
+    const own = kind === "routePlan" || kind === "repairPlan";
+    const added = `${line}\n`;
     assert.equal(prompt.replace(added, ""), bare, `${kind}: only the line is new`);
     if (own) assert.ok(messages.at(-1)!.content.startsWith(added), `${kind}: its own part opens with it`);
     else assert.ok(prompt.includes(`WORLD\n${SETTING}\n${line}\n`), `${kind}: after the setting`);
@@ -582,28 +581,34 @@ test("only the arc and chapter planners read the premise, for its world alone; t
     assert.ok(prompt.includes("call (a call from afar, only voices)"), kind);
     assert.ok(!prompt.includes("a phone call"), kind);
   }
-  // P5's story context is the scenes' cached prefix: the premise stays out of it, in the plan's own part.
-  const [context, , ...own] = withPremise.planners.chapterPlan;
+  // P5's story context is the scenes' cached prefix, including the original premise.
+  const [context] = withPremise.planners.chapterPlan;
   assert.equal(context!.content, withPremise.others.scene[0]!.content, "P5 and the scene share the story context");
-  assert.ok(!context!.content.includes(PREMISE), "the shared story context carries no premise");
-  assert.ok(own.at(-1)!.content.startsWith(`${LINE}\n\n`), "P5's own part opens with the premise");
+  assert.ok(context!.content.includes(MAIN), "the shared story context carries the original premise");
   assert.deepEqual(
     build(PREMISE).planners.chapterPlan,
     withPremise.planners.chapterPlan,
     "the same bytes on every call",
   );
 
-  // Every other prompt never reads the premise, and sends exactly what it sent on staging.
+  // The main scene, call, confrontation and closer share the premise. Other prompt families remain unchanged.
   for (const [kind, messages] of Object.entries(withPremise.others)) {
-    assert.ok(!text(messages).includes("PREMISE-MARK"), `${kind} never reads the premise`);
-    assert.deepEqual(messages, without.others[kind as keyof typeof withPremise.others], `${kind} is unchanged`);
+    const bare = without.others[kind as keyof typeof withPremise.others];
+    if (["scene", "callScene", "confrontation", "closer"].includes(kind)) {
+      assert.equal(text(messages).split(PREMISE).length - 1, 1, `${kind} reads the premise once`);
+      assert.ok(messages[0]!.content.includes(MAIN), `${kind}: shared context`);
+      assert.equal(text(messages).replace(`${MAIN}\n`, ""), text(bare), `${kind}: only the premise changes`);
+    } else {
+      assert.ok(!text(messages).includes("PREMISE-MARK"), `${kind} never reads the premise`);
+      assert.deepEqual(messages, bare, `${kind} is unchanged`);
+    }
   }
   const digest = (messages: unknown) =>
     createHash("sha256").update(JSON.stringify(messages)).digest("hex").slice(0, 16);
   assert.deepEqual(
     Object.fromEntries(Object.entries(withPremise.others).map(([kind, messages]) => [kind, digest(messages)])),
     STAGING_OTHERS,
-    "every other prompt is staging's",
+    "prompt snapshots change only on purpose",
   );
 
   // The world plan keeps the premise's era and technology, and an existing world its canon.
@@ -617,6 +622,10 @@ test("only the arc and chapter planners read the premise, for its world alone; t
     plan.includes(
       "- Keep the premise's genre, era and technology: never move the story to another period, and never add a technology or aesthetic its world does not have (in an existing world, its canon decides).",
     ),
+  );
+
+  assert.ok(
+    plan.includes("Include the protagonist's role, purpose and relevant unfamiliar world terms from the premise."),
   );
 
   // The outfit and place tag specs name no era: the bible's look, the scene's and the climaxes' place tags and the

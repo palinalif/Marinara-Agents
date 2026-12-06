@@ -55,8 +55,8 @@
 //     story prompts' own (briefRule is P20's too)
 //   upsetLine: #2156, the protagonist upset with him, beside his card or bible in P5, P6, P12, P12c, P10, P11 and P17
 //     only (never Home, a date's plan or scenes, Read Me, Read Him or the banners)
-//   plannerPremise: the player's premise line, in the planners only (the arc planner, P5, P10, P11, P21 and the extra
-//     story plan); the other story prompts read the setting alone (P2, P14 and P20 send the premise their own way)
+//   mainPremise: the player's original premise in the arc planner and shared main-chapter context (P5, P6, P12, P12c);
+//     plannerPremise: world-only premise for route, repair, Character Story and extra story planners
 //   arcPlanMessages: the arc planner, #1980 (S/story/arc.ts); 0.51.0: with the player's survey of the arc before it
 //     when one came (SH/survey.ts: a rule and a block before the task; none adds nothing), and its `directions` for
 //     the arc's writers, which storyContext sends with every chapter call of that arc
@@ -1318,7 +1318,7 @@ export function worldPlanMessages({
     '{"title": "...", "setting": "...", "mystery": {"question": "...", "truth": "..."}, "pieces": [{"li": "<love interest id>", "piece": "...", "reasonToHide": "..."}], "web": [{"a": "<love interest id>", "b": "<love interest id>", "history": "...", "stance": "allies|uneasy|rivals|enemies", "debt": "...", "secret": "..."}], "openingSituation": "..."}',
     "FIELDS",
     "- title: the story's name, 2 to 6 words.",
-    "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
+    "- setting: 2 to 4 sentences: the world and where in it the story starts, its era and technology level as the premise sets them, its order, and what makes it strange or dangerous. Include the protagonist's role, purpose and relevant unfamiliar world terms from the premise. When the premise or a love interest's card sets the story in an existing world from a game, book, film or show (such as Teyvat from Genshin Impact), the setting is that world, named as it is, with its canon intact; only this story's situation is new.",
     "- mystery.question: the question the protagonist will chase, one sentence. mystery.truth: the full hidden answer, 2 to 4 sentences, in plain cause and effect that makes sense once told.",
     "- pieces: exactly one per love interest, with that love interest's exact id. piece: the part of the truth that love interest holds. reasonToHide: that love interest's own reason to keep it from the protagonist.",
     ...(solo
@@ -2447,6 +2447,7 @@ export function storyContext({ world, player, units, number, arc, memory, friend
     "",
     "WORLD",
     world.setting.trim() || world.premise.trim(),
+    ...(number !== null ? mainPremise(world) : []),
     world.mystery.question ? `The central mystery: ${world.mystery.question}` : "",
     "",
     "PROTAGONIST",
@@ -2528,14 +2529,16 @@ function storyMessages(
 /** The mystery's question the planner may see, from the world. */
 const questionOf = (world: Pick<World, "mystery">) => world.mystery.question.trim();
 
-/**
- * The player's premise, the line after the WORLD block's setting in the arc, chapter (P5: in its own part, since the
- * story context is shared with the scenes), route, repair, Character Story and extra story planners, and in no other
- * prompt. It is read for the genre, era and technology the setting must keep, never for its events: its opening
- * situation is P2's openingSituation, which P5 shows for chapter 1 only. `keep` says what holds them (the extra story
- * plan's own, since an au leaves them on purpose). No line with no premise, or when the WORLD block already shows the
- * premise in place of a setting. The same text on every call of a run.
- */
+/** The original setup stays with the main story, even after the generated setting has condensed it. */
+const mainPremise = (world: Pick<World, "premise" | "setting">): string[] =>
+  world.premise.trim() && world.setting.trim()
+    ? [
+        `The player's original premise: ${world.premise.trim()}`,
+        "Use its roles, goals and intended situation to ground the story. Played events and choices determine what has actually happened; future events and private facts remain subject to the scene's plan and characters' knowledge.",
+      ]
+    : [];
+
+/** The world-only premise for route, repair, Character Story and extra story planners; an AU may leave it. */
 const plannerPremise = (world: Pick<World, "premise" | "setting">, keep = "which the story keeps"): string[] =>
   world.premise.trim() && world.setting.trim()
     ? [`The player's premise, read only for its genre, era and technology, ${keep}: ${world.premise.trim()}`]
@@ -2651,7 +2654,7 @@ export function arcPlanMessages(
   const user = [
     "WORLD",
     world.setting.trim() || world.premise.trim(),
-    ...plannerPremise(world),
+    ...mainPremise(world),
     questionOf(world) ? `The central mystery: ${questionOf(world)}` : "",
     world.mystery.truth
       ? revealed.truth
@@ -2884,7 +2887,7 @@ export function chapterPlanMessages({
     ...(sideWith ? [SIDE_WITH_PLAN_RULE] : []),
     TIME_RULE,
     number === 1
-      ? "- This is the first chapter: every love interest appears in at least one node, and it opens on the opening situation."
+      ? "- This is the first chapter: every love interest appears in at least one node, and it opens on the opening situation. Establish the protagonist's role and immediate objective, introducing relevant people and world terms before the conflict depends on them."
       : "- Continue from the story so far; everything already played is canon and is never undone or staged again.",
     "- The chapter does not move any love interest's stage: it may deepen the bond, but the stage moves only through a route chapter's gate scene.",
     "- A new conflict seed never repeats one of that love interest's last two kinds of angst (listed below), and a love interest has at most one open misunderstanding, resolved within two chapters.",
@@ -2900,8 +2903,6 @@ export function chapterPlanMessages({
     "- Omit an optional field rather than writing null.",
   ].join("\n");
   const rest = [
-    // The story context's WORLD block is the scenes' too, so the premise comes here, in the plan's own part.
-    ...plannerPremise(world),
     "",
     arc
       ? [
@@ -3387,6 +3388,9 @@ export function beatMessages({
     "",
     `Narrate node ${node.i + 1} of ${chapter.nodes.length}${last ? ", the chapter's last" : ""}:`,
     `What happens: ${node.guide}`,
+    chapter.kind === "main"
+      ? "Explain unfamiliar roles, terms and tasks when they first become relevant, through the protagonist's experience or a natural exchange. Give the reader enough context to understand the situation before asking them to make sense of a mystery."
+      : "",
     node.place ? `It opens here: ${node.place}` : "",
     framing,
     ...arcLines,

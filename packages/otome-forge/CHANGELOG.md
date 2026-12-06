@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.61.3 — 2026-12-06
+
+- The main story’s arc planner, chapter planner and scene writers now receive the original premise as well as the generated setting. The opening plan introduces the protagonist’s role, purpose and relevant world terms; scenes explain unfamiliar roles and tasks as they come up. Previously played events remain canon.
+
 ## 0.61.2 — 2026-12-06
 
 - Experimental narrative build: scenes with linked character cards use the current authored personality and example dialogue alongside the generated bible. Examples guide the character’s voice without becoming story history.
