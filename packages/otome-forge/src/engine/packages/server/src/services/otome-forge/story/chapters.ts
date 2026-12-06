@@ -107,6 +107,7 @@ import { repairOffers, routeEntries } from "../state/stages.js";
 import type { OtomeStore } from "../store.js";
 import { withPersonaStoryAbout } from "../setup/cast.js";
 import { cancellable } from "./beats.js";
+import { prepareRegeneration, commitRegeneration, type Regeneration } from "./regenerate.js";
 import { hisSideOffers } from "./his-side.js";
 import { removeLoveInterest } from "./introduce.js";
 import type { RecallIndex } from "../memory/recall-index.js";
@@ -555,22 +556,25 @@ export async function planNextChapter(
     debugMode,
     signal,
     finale = false,
+    replacement,
   }: {
     debugMode: boolean;
     signal?: AbortSignal;
     /** #2459: the story's finale (S/story/ending.ts): planned outside any arc, with no riddle or judgment. */
     finale?: boolean;
+    replacement?: Regeneration;
   },
 ): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
+  if (replacement) run.state = replacement.state;
   if (run.world.forge.phase !== "ready") throw new OtomeForgeError(409, "The world is still being forged.", "conflict");
   const cast = Object.keys(run.state.lis).filter((li) => run.units.some((unit) => unit.id === li && unit.bible));
   if (!cast.includes(lead)) throw notFound("love interest");
   if (!leaders(run.state, cast).includes(lead)) {
     throw new OtomeForgeError(409, "They need space, and can't lead a chapter until you make it right.", "locked");
   }
-  const mains = await mainChapters(deps.store, runId);
+  const mains = (await mainChapters(deps.store, runId)).filter((chapter) => chapter.key !== replacement?.chapter.key);
   // #2459: after the finale, the story goes on only to its epilogue.
   if (!finale && (run.state.ended || mains.some((chapter) => chapter.ending === "finale"))) {
     throw new OtomeForgeError(409, "The story is ending: no more chapters come.", "locked");
@@ -581,16 +585,21 @@ export async function planNextChapter(
     throw new OtomeForgeError(409, "Finish the current chapter before starting the next one.", "conflict");
   }
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
-  return readOrGenerate(runId, read, async () => {
+  const generate = async () => {
     signal?.throwIfAborted();
     const units = cast.map((li) => run.units.find((unit) => unit.id === li)!);
-    const climax = requiredClimax(await climaxChapters(deps.store, runId));
+    const climax = requiredClimax(
+      (await climaxChapters(deps.store, runId)).filter((chapter) => chapter.key !== replacement?.chapter.key),
+    );
     const sideWith = sideWithOpen(mains, number);
     // #1980: the arc this chapter belongs to, planned right here when the run has none covering it (the first arc, or
     // the one after a finished one). Planned inline, never through a nested readOrGenerate: that would queue behind
     // this task on the run's serial lane and hang.
     const arcs = await listArcs(deps.store, runId);
     const covering = arcCovering(arcs, number);
+    // Keep the existing arc rather than replacing earlier world/arc canon.
+    if (replacement && !covering)
+      throw new OtomeForgeError(409, "This chapter has no arc to replan within.", "chapter-regenerate-blocked");
     // #1983 M2: an arc that has ended waits for the player's choice before the next chapter is planned. The first arc
     // of a run, and an arc still being played, plan here as they do; a finished one does not.
     const latest = arcs.at(-1);
@@ -640,7 +649,12 @@ export async function planNextChapter(
       (revealedSoFar(arcs, mains, run.state, number).truth ||
         (!!covering && revealAt(covering, number)?.kind === "truth"));
     // #2127: the thoughts waiting now, after the arc's plan: `run.state` was read before this task was queued.
-    const thoughts = (await deps.store.readDoc(stateId(runId), normalizeState))?.thoughts ?? null;
+    const waitingThoughts = (await deps.store.readDoc(stateId(runId), normalizeState))?.thoughts ?? null;
+    const thoughts = replacement
+      ? replacement.chapter.thoughts
+        ? { text: replacement.chapter.thoughts, at: replacement.chapter.plannedAt }
+        : null
+      : waitingThoughts;
     // ponytail: recalls for the Lead only, since the planner picks the Foil (plan M2a "Recall": cast [lead, foil]).
     // The Lead's own route and repair chapters reach the plan; the Foil's and everyone else's never do, in recall
     // (S/story/canon.ts mayKnow) or in the ledgers (S/prompts.ts knownTo), but for the last Character Story, whoever's
@@ -749,6 +763,13 @@ export async function planNextChapter(
       // marked with the memory size it was read at; one read while the timeline is owed the upkeep is not current.
       ...(memory.text ? { context: chapterContextOf(memory) } : {}),
     };
+    if (replacement) {
+      // Never reuse a plan revision even if the model completed in the same millisecond.
+      if (chapter.plannedAt <= replacement.chapter.plannedAt) {
+        chapter.plannedAt = new Date(Date.parse(replacement.chapter.plannedAt) + 1).toISOString();
+      }
+      return commitRegeneration(deps, runId, replacement, chapter);
+    }
     const saved = await deps.store.mutateDoc(
       runDocTarget("chapter", chapterId(runId, key)),
       normalizeChapter,
@@ -766,7 +787,25 @@ export async function planNextChapter(
       return chapters === state.chapters && !used ? state : { ...state, chapters, ...(used ? { thoughts: null } : {}) };
     });
     return saved ?? chapter;
-  });
+  };
+  return replacement ? generate() : readOrGenerate(runId, read, generate);
+}
+
+/** Regenerate only the latest ordinary, unfinished main chapter. The existing arc and cast are kept. */
+export async function regenerateChapter(
+  deps: ChapterDeps,
+  runId: string,
+  key: string,
+  revision: string,
+  debugMode: boolean,
+) {
+  return cancellable(deps, runId, (signal) =>
+    runForeground(runId, async () => {
+      signal?.throwIfAborted();
+      const replacement = await prepareRegeneration(deps, runId, key, revision);
+      return planNextChapter(deps, runId, replacement.chapter.lead, { debugMode, signal, replacement });
+    }),
+  );
 }
 
 /**
@@ -966,7 +1005,11 @@ export async function storyView(deps: { store: OtomeStore }, runId: string): Pro
       const item = isItemStoryKey(chapter.key)
         ? items.find((entry) => itemStoryKey(entry.id) === chapter.key)
         : undefined;
-      return { ...entryOf(chapter), ...(item ? { item: item.kind } : {}) };
+      return {
+        ...entryOf(chapter),
+        ...(item ? { item: item.kind } : {}),
+        ...(chapter.kind === "main" && !chapter.ending && chapter.arc != null ? { regenerate: chapter.plannedAt } : {}),
+      };
     }),
     next:
       ready && open && cast.length && !ended && !closing

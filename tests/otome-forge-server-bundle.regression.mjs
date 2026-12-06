@@ -129,6 +129,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/chapters/:key/beats/:i/ease-off",
     "POST /api/otome-forge/runs/:run/chapters/:key/beats/:i/read",
     "POST /api/otome-forge/runs/:run/chapters/:key/beats/:i/stance",
+    "POST /api/otome-forge/runs/:run/chapters/:key/regenerate",
     "POST /api/otome-forge/runs/:run/chapters/next",
     "POST /api/otome-forge/runs/:run/claw/finish",
     "POST /api/otome-forge/runs/:run/dates/:key/finish",

@@ -51,6 +51,7 @@ export type OtomeErrorCode =
   | "capacity"
   | "no-embeddings"
   /** #2503: the chapter's questions about the protagonist come first (POST .../chapters/:key/answers). */
+  | "chapter-regenerate-blocked"
   | "needs-answer"
   /** #2594: a connection's provider refused or failed the call; `provider` says which connection, and why. */
   | "provider";
@@ -1116,6 +1117,8 @@ export interface ChapterProgress {
   /** When the last node was read, or null. */
   completed: string | null;
   applied: string[];
+  /** Identifies the last committed replacement plan, for crash-safe regeneration. */
+  regeneratedAt?: string;
 }
 
 export type ConflictAction = "plant" | "escalate" | "complicate" | "resolve";
@@ -1808,6 +1811,8 @@ export interface StoryChapterEntry {
  * "date") is played on the date screen; every other one is read in the reader by its key.
  */
 export interface OpenStoryEntry extends StoryChapterEntry {
+  /** The plan revision offered for regeneration. Only open, ordinary main chapters support this. */
+  regenerate?: string;
   /** The kind of the Wish item whose own story this is (a Memory's, a Moment's, a look's first wear). */
   item?: ItemKind;
 }

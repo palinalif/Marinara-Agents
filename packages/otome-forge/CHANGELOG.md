@@ -1,5 +1,9 @@
 # Otome Hearth release notes
 
+## 0.61.4 — 2026-12-06
+
+- Open main chapters have a **Regenerate chapter** action on the chapter card. It writes a new plan within the existing arc, using the same lead, and takes back the chapter's recorded choices, progress and rewards. The world, cast and earlier chapters are kept. Finished chapters and chapters whose effects cannot safely be undone are excluded.
+
 ## 0.61.3 — 2026-12-06
 
 - The main story’s arc planner, chapter planner and scene writers now receive the original premise as well as the generated setting. The opening plan introduces the protagonist’s role, purpose and relevant world terms; scenes explain unfamiliar roles and tasks as they come up. Previously played events remain canon.

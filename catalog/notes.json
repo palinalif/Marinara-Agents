@@ -722,6 +722,12 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.61.4",
+          "date": "2026-12-06",
+          "notes": "- Open main chapters have a **Regenerate chapter** action on the chapter card. It writes a new plan within the existing arc, using the same lead, and takes back the chapter's recorded choices, progress and rewards. The world, cast and earlier chapters are kept. Finished chapters and chapters whose effects cannot safely be undone are excluded.",
+          "highlight": false
+        },
+        {
           "version": "0.61.3",
           "date": "2026-12-06",
           "notes": "- The main story’s arc planner, chapter planner and scene writers now receive the original premise as well as the generated setting. The opening plan introduces the protagonist’s role, purpose and relevant world terms; scenes explain unfamiliar roles and tasks as they come up. Previously played events remain canon.",
@@ -834,12 +840,6 @@
           "date": "2026-12-02",
           "notes": "- The Shop has a Costumes shelf: a maid costume, a latex bunny suit, a swimsuit and, under NSFW Heat, a kink suit, 1,000 Starlight each.\n- Buy asks who it is for: you or one of your love interests, one each. One model call designs it for that person, and it joins their wardrobe as a 5★ look with a first-wear scene. With an image connection it is painted as any look is. For your own, you pick which love interest sees you in it first.\n- The kink suit is designed from the wearer's own tastes, so it can only be bought for someone whose tastes are written in their bible.\n- A costume is sold out once you and every love interest have it, and on sale again when a new love interest joins.\n- Everyone gets Underwear for free: yours from the start, a love interest's at affection level 5. It is a plain look with no scene, and its outfit is written the first time you open it (1 call). Stories in progress get it on their next visit.",
           "highlight": true
-        },
-        {
-          "version": "0.54.4",
-          "date": "2026-12-02",
-          "notes": "- A Caring message is written for today with the Engine's Debug mode on. Debug mode used to hold the line about today back and answer with a comfort line written in advance; now only the tracker's Keep it off the model does that.\n- No debug setting holds that line back any more. While the server logs model requests in full (DEBUG_AGENTS on, or a debug log level), the Engine writes the one line about today into the server log; the Debug mode switch alone does not.",
-          "highlight": false
         }
       ]
     },

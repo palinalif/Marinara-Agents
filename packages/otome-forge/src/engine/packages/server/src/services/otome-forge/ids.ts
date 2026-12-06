@@ -178,6 +178,7 @@ export const RUN_DOC_KINDS = [
   "unit",
   "state",
   "chapter",
+  "chapter-regeneration",
   "arc",
   "beat",
   "memory",
