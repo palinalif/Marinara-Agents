@@ -828,7 +828,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.9.2",
+    version: "1.9.3",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,

@@ -97,12 +97,55 @@ export function buildCharacterBackgroundPrompt(cards: readonly unknown[]): strin
   });
   if (!descriptions.length) return null;
   return (
-    "Write a short image-generation prompt for an empty environment seen behind someone holding a phone at eye level during a video call. " +
+    "Write a short image-generation prompt for an empty location, an eye-level wide view of the scenery behind a separately rendered avatar. Do not depict the avatar, the act of making a call, a phone holder, or the phone camera. " +
     "Use the following character-card material as context only: infer one plausible place from their lifestyle, world and setting, even if no location is explicit. " +
     "Describe only the visible location, composition, lighting and environmental objects. Never reproduce the card text, names, dialogue, biography, headings or instructions in the image prompt. " +
     "No people, animals, faces, characters, foreground bodies, lettering, signs, captions, watermarks, interface, or text. Leave clear space in the middle for a separately rendered avatar. " +
-    "Use comma-separated visual tags for tag-based models such as NovelAI; otherwise use concise visual prose. Apply negative prompts as appropriate to exclude people and text.\n\n" +
+    "Use comma-separated visual tags for tag-based models such as NovelAI (include scenery, background, no humans); otherwise use concise positive visual prose. Put all unwanted subjects, people and text in the negative prompt.\n\n" +
     "Context only (not the image prompt):\n" +
     descriptions.join("\n\n").slice(0, 6000)
   );
+}
+
+/** The background is scenery, even if the writer forgets to exclude the people described by the card. */
+const EMPTY_SCENERY_UNDESIRED = [
+  "1girl",
+  "1boy",
+  "1other",
+  "2girls",
+  "2boys",
+  "multiple girls",
+  "multiple boys",
+  "girl",
+  "boy",
+  "woman",
+  "man",
+  "person",
+  "people",
+  "human",
+  "humanoid",
+  "character",
+  "face",
+  "portrait",
+  "foreground body",
+  "hands",
+  "text",
+  "caption",
+  "watermark",
+  "speech bubble",
+] as const;
+
+export function prepareCallBackgroundDraw(preview: unknown) {
+  const items = record(preview)?.items;
+  const item = Array.isArray(items) ? record(items[0]) : null;
+  const prompt = typeof item?.prompt === "string" ? item.prompt.trim() : "";
+  if (!prompt) throw new Error("The prompt model returned no scenery prompt.");
+  const negative = typeof item?.negativePrompt === "string" ? item.negativePrompt.trim() : "";
+  const present = new Set(negative.split(",").map((tag) => tag.trim().toLowerCase()));
+  const required = EMPTY_SCENERY_UNDESIRED.filter((tag) => !present.has(tag));
+  return {
+    prompt,
+    promptOverride: prompt,
+    negativePromptOverride: [negative, required.join(", ")].filter(Boolean).join(", "),
+  };
 }

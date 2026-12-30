@@ -5,6 +5,7 @@ import {
   parseCallBackgroundSelection,
   resolveCallBackground,
   buildCharacterBackgroundPrompt,
+  prepareCallBackgroundDraw,
 } from "../packages/conversation-calls/src/engine/packages/client/src/lib/call-background.ts";
 
 const assets = buildCallBackgroundAssets(
@@ -64,7 +65,25 @@ assert.match(prompt, /context only/i);
 assert.match(prompt, /comma-separated visual tags/i);
 assert.match(prompt, /never reproduce the card text/i);
 assert.equal(buildCharacterBackgroundPrompt([]), null);
-console.log("Calls background media selection, scope validation, and character prompt passed.");
+const prepared = prepareCallBackgroundDraw({
+  items: [{ prompt: "scenery, cozy study", negativePrompt: "bad quality, 1girl, blur" }],
+});
+assert.equal(prepared.prompt, "scenery, cozy study");
+assert.equal(prepared.promptOverride, "scenery, cozy study");
+assert.match(prepared.negativePromptOverride, /^bad quality, 1girl, blur,/u);
+assert.equal(prepared.negativePromptOverride.split(",").filter((tag) => tag.trim() === "1girl").length, 1);
+for (const tag of ["1boy", "person", "people", "human", "face", "portrait", "text", "watermark"]) {
+  assert.ok(
+    prepared.negativePromptOverride
+      .split(",")
+      .map((part) => part.trim())
+      .includes(tag),
+  );
+}
+assert.throws(() => prepareCallBackgroundDraw({ items: [] }), /no scenery prompt/i);
+assert.throws(() => prepareCallBackgroundDraw({ items: [{ prompt: " " }] }), /no scenery prompt/i);
+assert.match(prepareCallBackgroundDraw({ items: [{ prompt: "forest" }] }).negativePromptOverride, /1girl/u);
+console.log("Calls background media selection, scope validation, prompt and mandatory undesired content passed.");
 
 // The Engine's gallery `background` kind is Maps-only (Roleplay/Game). The call button must use the
 // Conversation-compatible `picture` kind, select a wide shape and never select cast or persona references.
@@ -77,5 +96,5 @@ const settingsSource = readFileSync(
 );
 assert.match(
   settingsSource,
-  /kind: "picture",[\s\S]*?shape: "wide",[\s\S]*?characterIds: \[\],[\s\S]*?includePersona: false,[\s\S]*?writePrompt: true,/u,
+  /kind: "picture",[\s\S]*?shape: "wide",[\s\S]*?characterIds: \[\],[\s\S]*?includePersona: false[\s\S]*?writePrompt: true, previewOnly: true/u,
 );

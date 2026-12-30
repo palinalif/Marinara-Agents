@@ -7,6 +7,7 @@ import {
   buildCallBackgroundAssets,
   buildCharacterBackgroundPrompt,
   parseCallBackgroundSelection,
+  prepareCallBackgroundDraw,
   resolveCallBackground,
   type CallBackgroundAsset,
   type CallBackgroundKind,
@@ -89,19 +90,25 @@ export function CallBackgroundSettings({
       const cards = await Promise.all(ids.map((id) => api.get<unknown>(`/characters/${encodeURIComponent(id)}`)));
       const prompt = buildCharacterBackgroundPrompt(cards);
       if (!prompt) throw new Error("No character card was available for the background.");
-      // Conversation supports the gallery picture API, not the Maps-only background kind. No cast or message.
-      return await api.post<{ id: string; url: string }>(
-        `/gallery/${encodeURIComponent(targetChatId)}/generate-image`,
-        {
-          kind: "picture",
-          title: "Call background",
-          shape: "wide",
-          characterIds: [],
-          includePersona: false,
-          writePrompt: true,
-          prompt,
-        },
-      );
+      // Compile once with the text model and the existing image defaults, without drawing yet. Then preserve the
+      // rewritten environment prompt and existing undesired content while appending required no-person tags.
+      const path = `/gallery/${encodeURIComponent(targetChatId)}/generate-image`;
+      const base = {
+        kind: "picture",
+        title: "Call background",
+        shape: "wide",
+        characterIds: [],
+        includePersona: false,
+      };
+      const preview = await api.post<unknown>(path, { ...base, writePrompt: true, previewOnly: true, prompt });
+      const draw = prepareCallBackgroundDraw(preview);
+      // Only this request draws. It reuses the reviewed prompt and never asks the writer to add any characters.
+      return await api.post<{ id: string; url: string }>(path, {
+        ...base,
+        ...draw,
+        writePrompt: false,
+        characterPromptsOverride: [],
+      });
     },
     onSuccess: (image, { targetChatId, previous }) => {
       queryClient.setQueryData<unknown[]>(galleryKey(targetChatId), (current) => [

@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.9.3 — 2026-12-30
+
+- Call backgrounds explicitly append people, characters, faces and text to the image generator’s undesired content while preserving the existing negative prompt. The text prompt is compiled once; only the final request draws an image.
+
 ## 1.9.2 — 2026-12-30
 
 - Generate a call background by having the Prompt model distill character-card context into a scenery-only image prompt, rather than sending raw biography or instructions to the image generator. Uses the configured Prompt model and image connection, with no character captions.
