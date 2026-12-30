@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.9.0 — 2026-12-30
+
+- One-to-one mobile calls fill the stage with the character and a small floating self-view. Group and desktop calls keep their usual grid.
+- Animated 2D avatars open in closer video-call framing (switch to Full model in Calls settings), with gentle handheld movement and subtle parallax for picture backgrounds. Reduced-motion preferences disable the drift.
+
 ## 1.8.1 — 2026-12-30
 
 - Fix generating call backgrounds from the character card in Conversation mode. The request uses a wide gallery picture without adding character or persona appearances.

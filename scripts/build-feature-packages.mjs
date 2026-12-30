@@ -254,6 +254,7 @@ const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
   "packages/client/src/components/chat/CallBackground.tsx",
   "packages/client/src/lib/call-background.ts",
+  "packages/client/src/lib/call-camera-layout.ts",
   "packages/client/src/lib/call-avatar-presence.ts",
   "packages/client/src/lib/call-avatar-host.ts",
   "packages/client/src/lib/call-audio-session.ts",
@@ -827,7 +828,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.8.1",
+    version: "1.9.0",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -2204,6 +2205,7 @@ function Settings({ props }) {
       </div> : <p className="rounded-lg border border-dashed border-[var(--border)] px-2.5 py-2 text-[0.59375rem] leading-snug text-[var(--muted-foreground)]">Turn on the call audio pipeline here to use local mic transcription, browser speech recognition, manual system dictation, optional provider-native audio/video input, and call controls.</p>}
       <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-3">
         {getCallAvatarTile() ? <Toggle label="Animated avatar presence" description="Use the character’s configured animated avatar in the call. If the model is unavailable, show its normal picture or video clips." enabled={metadata.conversationCallAnimatedAvatars === true} onClick={() => updateMetadata({ conversationCallAnimatedAvatars: metadata.conversationCallAnimatedAvatars !== true })} /> : null}
+        {getCallAvatarTile() && metadata.conversationCallAnimatedAvatars === true ? <div className="flex flex-col gap-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2"><span className="text-[0.6875rem] font-medium text-[var(--foreground)]">2D avatar camera framing</span><Select label="2D avatar camera framing" value={metadata.conversationCallAvatarFraming === "full" ? "full" : "close"} options={[{ value: "close", label: "Close-up (video call)" }, { value: "full", label: "Full model" }]} onChange={(next) => updateMetadata({ conversationCallAvatarFraming: next })} className={callFieldClass} /></div> : null}
         <CallBackgroundSettings chatId={props.chatId} selection={metadata.conversationCallBackground} onChange={(next) => updateMetadata({ conversationCallBackground: next })} />
       </div>
     </> : null}
@@ -2242,7 +2244,7 @@ function Root({ element }) {
       }
     }}>{start.isPending ? <Loader2 size="0.875rem" className="animate-spin" /> : active ? <PhoneIncoming size="0.875rem" /> : <Phone size="0.875rem" />}</button>;
   }
-  if (expanded && active) return <div className="absolute inset-0 z-40 flex min-h-0 bg-[var(--background)]"><ConversationCallSurface chatId={chatId} session={active} backgroundSelection={props.metadata?.conversationCallBackground} animatedAvatarEnabled={props.metadata?.conversationCallAnimatedAvatars === true && !!getCallAvatarTile()} characterMap={props.characterMap || new Map()} chatCharIds={props.chatCharIds || []} personaInfo={props.personaInfo} onEnded={() => setExpanded(null)} embedded /></div>;
+  if (expanded && active) return <div className="absolute inset-0 z-40 flex min-h-0 bg-[var(--background)]"><ConversationCallSurface chatId={chatId} session={active} backgroundSelection={props.metadata?.conversationCallBackground} animatedAvatarEnabled={props.metadata?.conversationCallAnimatedAvatars === true && !!getCallAvatarTile()} avatarFraming={props.metadata?.conversationCallAvatarFraming} characterMap={props.characterMap || new Map()} chatCharIds={props.chatCharIds || []} personaInfo={props.personaInfo} onEnded={() => setExpanded(null)} embedded /></div>;
   if (ringing && !active) return <div className="px-3 pb-2"><div className="flex w-full items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-3 shadow-xl"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"><PhoneIncoming size="1rem" /></div><div className="min-w-0 flex-1 text-sm font-semibold">Incoming call</div><button type="button" className="mari-chrome-control h-9 w-9 p-0 text-[var(--destructive)]" onClick={() => void decline.mutateAsync(ringing.id)}><PhoneOff size="0.875rem" /></button><button type="button" className="mari-chrome-control h-9 w-9 p-0 text-emerald-400" onClick={async () => { await accept.mutateAsync(ringing.id); setExpanded(chatId); }}><Phone size="0.875rem" /></button></div></div>;
   return null;
 }

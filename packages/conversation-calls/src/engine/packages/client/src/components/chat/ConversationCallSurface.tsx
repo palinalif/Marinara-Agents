@@ -114,10 +114,20 @@ import { api, ApiError, getApiErrorMessage } from "../../lib/api-client";
 import { CallBackgroundLayer, useSelectedCallBackground } from "./CallBackground";
 import { getCallAvatarTile } from "../../lib/call-avatar-host";
 import { resolveCallAvatarPresence, type CallAvatarStatus } from "../../lib/call-avatar-presence";
+import {
+  CALL_CAMERA_STYLES,
+  callTileRole,
+  normalizeCallAvatarFraming,
+  shouldFocusCallLayout,
+  type CallTileRole,
+  type CallAvatarFraming,
+} from "../../lib/call-camera-layout";
+import type { CallBackgroundAsset } from "../../lib/call-background";
 
 interface ConversationCallSurfaceProps {
   backgroundSelection?: unknown;
   animatedAvatarEnabled?: boolean;
+  avatarFraming?: unknown;
   chatId: string;
   session: ConversationCallSession;
   characterMap: CharacterMap;
@@ -958,6 +968,10 @@ function ParticipantTile({
   cameraStream,
   density,
   hasBackground = false,
+  layoutRole = "grid",
+  framing = "close",
+  tileBackground,
+  onBackgroundError,
   chatId,
   animatedAvatarEnabled,
   listening,
@@ -972,6 +986,10 @@ function ParticipantTile({
   cameraStream?: MediaStream | null;
   density: ParticipantTileDensity;
   hasBackground?: boolean;
+  layoutRole?: CallTileRole;
+  framing?: CallAvatarFraming;
+  tileBackground?: CallBackgroundAsset | null;
+  onBackgroundError?: () => void;
   chatId: string;
   animatedAvatarEnabled: boolean;
   listening: boolean;
@@ -1101,6 +1119,9 @@ function ParticipantTile({
 
   return (
     <div
+      data-marinara-call-tile-role={layoutRole}
+      data-marinara-call-camera={avatarReady ? "ready" : undefined}
+      data-marinara-call-framing={framing}
       className={cn(
         "relative flex h-full min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden border bg-[var(--marinara-chat-chrome-panel-bg)]/80 transition-all",
         densityClasses.tile,
@@ -1108,12 +1129,27 @@ function ParticipantTile({
           ? "border-[var(--marinara-chat-chrome-accent)] shadow-[0_0_0_2px_var(--marinara-chat-chrome-focus-ring)]"
           : "border-[var(--marinara-chat-chrome-panel-border)]",
       )}
-      style={
-        hasBackground
+      style={{
+        ...(layoutRole === "focus" ? { position: "absolute", inset: "0.5rem 0.75rem 5rem", height: "auto" } : {}),
+        ...(layoutRole === "self"
+          ? {
+              position: "absolute",
+              top: "0.9rem",
+              right: "1.15rem",
+              width: "clamp(4.5rem, 22vw, 7rem)",
+              height: "clamp(5.5rem, 28vw, 8rem)",
+              zIndex: 20,
+              backgroundColor: "var(--marinara-chat-chrome-panel-bg)",
+            }
+          : {}),
+        ...(hasBackground && layoutRole === "grid"
           ? { backgroundColor: "color-mix(in srgb, var(--marinara-chat-chrome-panel-bg) 32%, transparent)" }
-          : undefined
-      }
+          : {}),
+      }}
     >
+      {tileBackground && onBackgroundError ? (
+        <CallBackgroundLayer key={tileBackground.url} asset={tileBackground} onError={onBackgroundError} />
+      ) : null}
       {avatarReady ? null : cameraStream ? (
         <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-cover" />
       ) : characterVideoUrl ? (
@@ -1190,13 +1226,15 @@ function ParticipantTile({
         />
       )}
       {HostAvatar && characterId ? (
-        <HostAvatar
-          chatId={chatId}
-          characterId={characterId}
-          name={participant.name}
-          listening={listening}
-          onStatusChange={setAvatarStatus}
-        />
+        <div data-marinara-call-subject style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }}>
+          <HostAvatar
+            chatId={chatId}
+            characterId={characterId}
+            name={participant.name}
+            listening={listening}
+            onStatusChange={setAvatarStatus}
+          />
+        </div>
       ) : null}
       {characterVideoEnabled && participant.kind === "character" && characterVideoManifest?.generating && (
         <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--marinara-chat-chrome-panel-bg)] px-2 py-1 text-[0.6rem] font-medium text-[var(--marinara-chat-chrome-panel-muted)] shadow ring-1 ring-[var(--marinara-chat-chrome-panel-border)]">
@@ -1253,6 +1291,7 @@ export function ConversationCallSurface({
   session,
   backgroundSelection,
   animatedAvatarEnabled = false,
+  avatarFraming,
   characterMap,
   chatCharIds,
   personaInfo,
@@ -1495,6 +1534,8 @@ export function ConversationCallSurface({
       ),
     [messages],
   );
+  const focusLayout = shouldFocusCallLayout(mobileCallLayout, participants, visibleParticipants);
+  const cameraFraming = normalizeCallAvatarFraming(avatarFraming);
   const participantGridLayout = useMemo(
     () => getParticipantGridLayout(visibleParticipants.length, mobileCallLayout),
     [mobileCallLayout, visibleParticipants.length],
@@ -3245,13 +3286,14 @@ export function ConversationCallSurface({
         !embedded && "mari-chat-area mari-card-css",
       )}
     >
+      <style>{CALL_CAMERA_STYLES}</style>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div
           data-marinara-call-stage
           className="relative flex min-h-[18rem] flex-[1_1_0] flex-col overflow-hidden border-b border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--background)] md:min-h-0 md:basis-1/2"
           style={mobileCallLayout ? undefined : { flexBasis: "70%" }}
         >
-          {background ? (
+          {background && !focusLayout ? (
             <CallBackgroundLayer
               key={background.url}
               asset={background}
@@ -3282,7 +3324,8 @@ export function ConversationCallSurface({
 
           <div
             className="relative grid min-h-0 flex-1 gap-2 overflow-hidden px-3 pb-20 pt-2 sm:gap-3 sm:px-4 sm:pb-24"
-            style={participantGridStyle}
+            data-marinara-call-layout={focusLayout ? "focus" : "grid"}
+            style={focusLayout ? { display: "block" } : participantGridStyle}
           >
             {visibleParticipants.map((participant) => (
               <ParticipantTile
@@ -3290,7 +3333,11 @@ export function ConversationCallSurface({
                 participant={participant}
                 active={speakingId === participant.id || (participant.kind === "user" && userSpeaking)}
                 cameraStream={participant.kind === "user" ? cameraStream : null}
-                density={participantGridLayout.density}
+                density={focusLayout && participant.kind === "user" ? "compact" : participantGridLayout.density}
+                layoutRole={callTileRole(focusLayout, participant.kind)}
+                framing={cameraFraming}
+                tileBackground={focusLayout && participant.kind === "character" ? background : null}
+                onBackgroundError={background ? () => setFailedBackground(background.url) : undefined}
                 hasBackground={!!background}
                 chatId={chatId}
                 animatedAvatarEnabled={animatedAvatarEnabled}
