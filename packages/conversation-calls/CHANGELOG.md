@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.7.0 — 2026-12-30
+
+- Choose a call background in Chat settings → Agents → Calls. Use a picture from the background library or chat gallery, or a gallery video that loops without sound. The default keeps the existing call screen.
+- Generate a background inspired by the conversation’s character cards and save it in the chat gallery. This starts image generation only when you press the button.
+
 ## 1.6.3 — 2026-12-30
 
 - When you interrupt a reply, the character is told everything they had said, not only the first 1,200 characters. (#3145)

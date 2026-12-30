@@ -316,3 +316,155 @@ test("installed Calls package stays responsive when browser blocks voice playbac
     await request.delete(`/api/characters/${character.id}`).catch(() => {});
   }
 });
+
+test("call backgrounds are per-conversation and gallery videos are silent", async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const { UI_PERSISTENCE } = await import(
+    pathToFileURL(resolve(engineRoot, "packages/client/src/lib/ui-persistence.ts")).href
+  );
+  const character = await (
+    await request.post("/api/characters", {
+      data: { data: { name: "Alice", scenario: "A rainy apartment with a window seat.", first_mes: "" } },
+    })
+  ).json();
+  const chat = await (
+    await request.post("/api/chats", {
+      data: { name: "Calls background proof", mode: "conversation", characterIds: [character.id] },
+    })
+  ).json();
+  const now = new Date().toISOString();
+  const session = {
+    id: "background-proof",
+    chatId: chat.id,
+    status: "active",
+    mode: "audio",
+    initiator: "user",
+    initiatorCharacterId: null,
+    startedAt: now,
+    endedAt: null,
+    summary: null,
+    metadata: {},
+    createdAt: now,
+    updatedAt: now,
+  };
+  const pictureUrl = "/api/backgrounds/file/test-background.png";
+  const videoUrl = `/api/gallery/scene-videos/file/${chat.id}/room.webm`;
+  const generatedUrl = `/api/gallery/file/${chat.id}/background.png`;
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+t1xkAAAAASUVORK5CYII=",
+    "base64",
+  );
+  const webm = Buffer.from(
+    "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAIdEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggIH7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjEuNy4xMDNXQYxMYXZmNjEuNy4xMDNEiYhAgsAAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WI9RFxyE4rmkmcgQAitZyDdW5kiIEAhoVWX1ZQOYOBASPjg4QL68IA4JCwgSC6gSCagQJVsIRVuYEBElTDZ0B/c3OfY8CAZ8iZRaOHRU5DT0RFUkSHjExhdmY2MS43LjEwM3Nz2mPAi2PFiPURcchOK5pJZ8ilRaOHRU5DT0RFUkSHmExhdmM2MS4xOS4xMDEgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDAuNjAwMDAwMDAwAB9DtnXa54EAo6uBAACAgkmDQgAB8AH2ADgkHBhKAAAwYAAAXz///RrD///+nA////7tjn5Qo5OBAMgAhgBAkpwAUAAAAyAAAENAo5OBAZAAhgBAkpwATuAAAyAAAENAHFO7a5G7j7OBALeK94EB8YIBqPCBAw==",
+    "base64",
+  );
+  let generated = false;
+  const readSelection = async () => {
+    const result = await (await request.get(`/api/chats/${chat.id}`)).json();
+    const metadata = typeof result.metadata === "string" ? JSON.parse(result.metadata) : result.metadata;
+    return metadata.conversationCallBackground ?? null;
+  };
+  try {
+    await request.patch(`/api/chats/${chat.id}/metadata`, { data: { conversationCallsEnabled: true } });
+    await page.route("**/api/backgrounds", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "user:test-background.png",
+            filename: "test-background.png",
+            url: pictureUrl,
+          },
+        ],
+      }),
+    );
+    await page.route(`**${pictureUrl}`, (route) => route.fulfill({ contentType: "image/png", body: png }));
+    await page.route(`**${generatedUrl}`, (route) => route.fulfill({ contentType: "image/png", body: png }));
+    await page.route(`**/api/gallery/${chat.id}`, (route) =>
+      route.fulfill({ json: generated ? [{ id: "generated", prompt: "Call background", url: generatedUrl }] : [] }),
+    );
+    await page.route(`**/api/gallery/scene-videos/${chat.id}`, (route) =>
+      route.fulfill({
+        json: {
+          videos: [
+            {
+              id: "room-video",
+              prompt: "Rain at the window",
+              url: videoUrl,
+            },
+          ],
+        },
+      }),
+    );
+    await page.route(`**${videoUrl}`, (route) => route.fulfill({ contentType: "video/webm", body: webm }));
+    await page.route(`**/api/gallery/${chat.id}/generate-image`, (route) => {
+      const body = route.request().postDataJSON();
+      expect(body.kind).toBe("background");
+      expect(body.prompt).toContain("rainy apartment");
+      generated = true;
+      return route.fulfill({ json: { id: "generated", url: generatedUrl, prompt: "Call background" } });
+    });
+    await page.route("**/api/conversation-calls/chat/*/status", (route) =>
+      route.fulfill({ json: { activeCall: session, ringingCall: null } }),
+    );
+    await page.route(`**/api/conversation-calls/${session.id}/messages`, (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/tts/config", (route) =>
+      route.fulfill({ json: { enabled: false, callAudioEnabled: true, callAudioInputMode: "system" } }),
+    );
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await page.addInitScript(
+      ({ chatId, version, persistence }) => {
+        localStorage.setItem("marinara:whats-new:seen-version", version);
+        localStorage.setItem("marinara-active-chat-id", chatId);
+        localStorage.setItem(
+          persistence.name,
+          JSON.stringify({
+            version: persistence.version,
+            state: {
+              hasCompletedOnboarding: true,
+              seasonalThemesDisabled: true,
+              sidebarOpen: false,
+              rightPanelOpen: false,
+              chatHelpSeenModes: ["conversation"],
+              chatWindowIntroDismissed: true,
+              chibiProfessorMariEnabled: false,
+            },
+          }),
+        );
+      },
+      { chatId: chat.id, version, persistence: UI_PERSISTENCE },
+    );
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
+    const agents = page.locator('[data-chat-settings-section="agents"]');
+    const agentsHeader = agents.getByRole("button", { name: "Agents", exact: true });
+    if ((await agentsHeader.getAttribute("aria-expanded")) === "false") await agentsHeader.click();
+    const callsHeader = agents.getByRole("button", { name: /^Calls/ }).first();
+    if ((await callsHeader.getAttribute("aria-expanded")) === "false") await callsHeader.click();
+    const picker = page.getByRole("combobox", { name: "Call background", exact: true });
+    await expect(picker).toBeVisible();
+    await picker.click();
+    await page.getByText("test-background.png", { exact: true }).last().click();
+    await expect.poll(readSelection).toEqual({ kind: "image", id: "user:test-background.png" });
+    await expect(page.locator("[data-marinara-call-background-settings] img")).toHaveAttribute("src", pictureUrl);
+
+    await page.getByRole("button", { name: "Generate from character card", exact: true }).click();
+    await expect.poll(readSelection).toEqual({ kind: "gallery-image", id: "generated" });
+    await picker.click();
+    await page.getByText("Rain at the window", { exact: true }).last().click();
+    await expect.poll(readSelection).toEqual({ kind: "video", id: "room-video" });
+    await page.getByRole("button", { name: "Close Chat settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Open call", exact: true }).filter({ visible: true }).click();
+    const video = page.locator('[data-marinara-call-background="video"] video');
+    await expect(video).toBeVisible();
+    await expect(video).toHaveAttribute("src", videoUrl);
+    expect(
+      await video.evaluate((element: HTMLVideoElement) => [element.muted, element.loop, element.playsInline]),
+    ).toEqual([true, true, true]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(video).toHaveCount(0);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`).catch(() => undefined);
+    await request.delete(`/api/characters/${character.id}`).catch(() => undefined);
+  }
+});

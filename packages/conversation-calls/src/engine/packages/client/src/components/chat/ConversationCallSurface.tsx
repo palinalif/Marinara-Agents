@@ -111,7 +111,10 @@ import { MessageReactions } from "./MessageReactions";
 import { toggleReaction, USER_REACTOR } from "../../lib/reactions";
 import { api, ApiError, getApiErrorMessage } from "../../lib/api-client";
 
+import { CallBackgroundLayer, useSelectedCallBackground } from "./CallBackground";
+
 interface ConversationCallSurfaceProps {
+  backgroundSelection?: unknown;
   chatId: string;
   session: ConversationCallSession;
   characterMap: CharacterMap;
@@ -951,6 +954,7 @@ function ParticipantTile({
   active,
   cameraStream,
   density,
+  hasBackground = false,
   characterVideoEnabled,
   automaticVideoClipGenerationEnabled,
   videoPlayback,
@@ -961,6 +965,7 @@ function ParticipantTile({
   active: boolean;
   cameraStream?: MediaStream | null;
   density: ParticipantTileDensity;
+  hasBackground?: boolean;
   characterVideoEnabled: boolean;
   automaticVideoClipGenerationEnabled: boolean;
   videoPlayback?: CharacterVideoPlaybackState;
@@ -1081,6 +1086,11 @@ function ParticipantTile({
           ? "border-[var(--marinara-chat-chrome-accent)] shadow-[0_0_0_2px_var(--marinara-chat-chrome-focus-ring)]"
           : "border-[var(--marinara-chat-chrome-panel-border)]",
       )}
+      style={
+        hasBackground
+          ? { backgroundColor: "color-mix(in srgb, var(--marinara-chat-chrome-panel-bg) 32%, transparent)" }
+          : undefined
+      }
     >
       {cameraStream ? (
         <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-cover" />
@@ -1209,6 +1219,7 @@ function readMicPreferences() {
 export function ConversationCallSurface({
   chatId,
   session,
+  backgroundSelection,
   characterMap,
   chatCharIds,
   personaInfo,
@@ -1216,6 +1227,12 @@ export function ConversationCallSurface({
   embedded = false,
 }: ConversationCallSurfaceProps) {
   const queryClient = useQueryClient();
+  const selectedBackground = useSelectedCallBackground(chatId, backgroundSelection);
+  const [failedBackground, setFailedBackground] = useState<string | null>(null);
+  const background = selectedBackground && selectedBackground.url !== failedBackground ? selectedBackground : null;
+  useEffect(() => {
+    setFailedBackground(null);
+  }, [selectedBackground?.url]);
   const { data: persistedMessages = [] } = useConversationCallMessages(session.id);
   const { data: ttsConfig } = useTTSConfig();
   const endCall = useEndConversationCall(chatId);
@@ -3190,7 +3207,21 @@ export function ConversationCallSurface({
           className="relative flex min-h-[18rem] flex-[1_1_0] flex-col overflow-hidden border-b border-[var(--marinara-chat-chrome-panel-divider)] bg-[var(--background)] md:min-h-0 md:basis-1/2"
           style={mobileCallLayout ? undefined : { flexBasis: "70%" }}
         >
-          <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+          {background ? (
+            <CallBackgroundLayer
+              key={background.url}
+              asset={background}
+              onError={() => setFailedBackground(background.url)}
+            />
+          ) : null}
+          <div
+            className="relative flex items-center justify-between gap-3 px-4 py-3 text-sm"
+            style={
+              background
+                ? { backgroundColor: "color-mix(in srgb, var(--marinara-chat-chrome-panel-bg) 75%, transparent)" }
+                : undefined
+            }
+          >
             <div className="min-w-0">
               <div className="font-semibold tabular-nums text-[var(--marinara-chat-chrome-panel-title)]">
                 {elapsedLabel}
@@ -3206,7 +3237,7 @@ export function ConversationCallSurface({
           </div>
 
           <div
-            className="grid min-h-0 flex-1 gap-2 overflow-hidden px-3 pb-20 pt-2 sm:gap-3 sm:px-4 sm:pb-24"
+            className="relative grid min-h-0 flex-1 gap-2 overflow-hidden px-3 pb-20 pt-2 sm:gap-3 sm:px-4 sm:pb-24"
             style={participantGridStyle}
           >
             {visibleParticipants.map((participant) => (
@@ -3216,6 +3247,7 @@ export function ConversationCallSurface({
                 active={speakingId === participant.id || (participant.kind === "user" && userSpeaking)}
                 cameraStream={participant.kind === "user" ? cameraStream : null}
                 density={participantGridLayout.density}
+                hasBackground={!!background}
                 characterVideoEnabled={characterVideoEnabled}
                 automaticVideoClipGenerationEnabled={automaticVideoClipGenerationEnabled}
                 videoPlayback={characterVideoPlayback[participant.id]}
