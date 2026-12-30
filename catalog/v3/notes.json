@@ -236,6 +236,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.9.1",
+          "date": "2026-12-30",
+          "notes": "- The focused mobile 2D avatar draws at its enlarged camera size before cropping, rather than enlarging a lower-resolution image. Group tiles keep their lower rendering budget.",
+          "highlight": false
+        },
+        {
           "version": "1.9.0",
           "date": "2026-12-30",
           "notes": "- One-to-one mobile calls fill the stage with the character and a small floating self-view. Group and desktop calls keep their usual grid.\n- Animated 2D avatars open in closer video-call framing (switch to Full model in Calls settings), with gentle handheld movement and subtle parallax for picture backgrounds. Reduced-motion preferences disable the drift.",
@@ -348,12 +354,6 @@
           "date": "2026-11-10",
           "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update stores personas in a new format, and older Calls versions read every persona there as blank: no name, description, appearance or About Me in calls, call prompts and persona videos. Calls now reads personas through Marinara Engine, which reads both formats. Your personas and chats stay as they are. (#2230)",
           "highlight": true
-        },
-        {
-          "version": "1.1.8",
-          "date": "2026-11-06",
-          "notes": "- A call video that has just finished generating no longer shows as missing. Before, a call's video tile could show the clip as missing right after it finished, and keep showing that until the clips were checked again. (#2132)",
-          "highlight": false
         }
       ]
     },

@@ -24,6 +24,16 @@ assert.match(CALL_CAMERA_STYLES, /data-avatar-kind="iki"/u);
 assert.match(CALL_CAMERA_STYLES, /data-marinara-call-framing="close"/u);
 assert.match(CALL_CAMERA_STYLES, /call-camera-subject-drift/u);
 assert.match(CALL_CAMERA_STYLES, /call-camera-background-drift/u);
+// The focused avatar has an enlarged actual layout box, not merely a CSS scale applied after drawing.
+const highResolution =
+  /\[data-marinara-call-tile-role="focus"\]\[data-marinara-call-framing="close"\] \[data-avatar-kind="iki"\][\s\S]*?\{([^}]+)\}/u.exec(
+    CALL_CAMERA_STYLES,
+  )?.[1];
+assert.ok(highResolution, "mobile focus has a dedicated backing-resolution rule");
+assert.match(highResolution, /width: 280%/u);
+assert.match(highResolution, /height: 280%/u);
+assert.match(highResolution, /transform: none/u);
+assert.match(highResolution, /inset: -9% auto auto -90% !important/u);
 const root = readFileSync(
   new URL(
     "../packages/conversation-calls/src/engine/packages/client/src/components/chat/ConversationCallSurface.tsx",

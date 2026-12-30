@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.9.1 — 2026-12-30
+
+- The focused mobile 2D avatar draws at its enlarged camera size before cropping, rather than enlarging a lower-resolution image. Group tiles keep their lower rendering budget.
+
 ## 1.9.0 — 2026-12-30
 
 - One-to-one mobile calls fill the stage with the character and a small floating self-view. Group and desktop calls keep their usual grid.

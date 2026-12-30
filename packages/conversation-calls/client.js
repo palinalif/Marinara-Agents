@@ -21,6 +21,16 @@ var ko=globalThis.__MARINARA_HOST__,z=ko&&ko.version===1&&ko.modules?ko.modules.
   transform: scale(2.8);
   transform-origin: 50% 5%;
 }
+/* The Engine measures the canvas's layout box when mounting or resizing it. Render the entire zoomed model at
+   the bigger resolution for a single mobile caller, then clip to the same view. Group tiles keep the cheaper scale.
+   The negative inset is exactly (1 - 2.8) times the old 50% / 5% transform origin. The slot normally has inline inset:0. */
+[data-marinara-call-tile-role="focus"][data-marinara-call-framing="close"] [data-avatar-kind="iki"],
+[data-marinara-call-tile-role="focus"][data-marinara-call-framing="close"] [data-avatar-kind="mesh-avatar"] {
+  inset: -9% auto auto -90% !important;
+  width: 280%;
+  height: 280%;
+  transform: none;
+}
 [data-marinara-call-camera="ready"] [data-marinara-call-background]:not([data-marinara-call-background="video"]) {
   animation: call-camera-background-drift 12s ease-in-out infinite;
   transform-origin: center;
