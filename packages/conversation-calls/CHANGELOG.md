@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.7.2 — 2026-12-30
+
+- Configure idle check-ins per conversation: select a silence delay or disable them. One available character is chosen by talkativeness, with at most one check-in per stretch of silence and no hidden commands.
+- Optionally let two characters in a group call have a short in-character conversation while the user is quiet. A separate delay, cooldown and four-turn cap keep it from becoming endless chatter.
+
 ## 1.6.3 — 2026-12-30
 
 - When you interrupt a reply, the character is told everything they had said, not only the first 1,200 characters. (#3145)

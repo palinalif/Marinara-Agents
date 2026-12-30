@@ -253,6 +253,7 @@ const conversationCallsSourceRoot = join(packagesDir, "conversation-calls/src/en
 const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
   "packages/client/src/lib/call-audio-session.ts",
+  "packages/shared/src/utils/call-idle-policy.ts",
   "packages/client/src/lib/call-mic-segmenter.ts",
   "packages/client/src/lib/call-reply-stream.ts",
   "packages/client/src/lib/call-speech-queue.ts",
@@ -823,7 +824,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.6.3",
+    version: "1.7.2",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -2074,6 +2075,7 @@ class Element extends HTMLElement { connectedCallback() { if (!this.__root) this
 if (!customElements.get(${JSON.stringify(tag)})) customElements.define(${JSON.stringify(tag)}, Element);`;
     } else if (feature.id === "conversation-calls") {
       const surface = resolve(prepared.buildRoot, "packages/client/src/components/chat/ConversationCallSurface.tsx");
+      const idlePolicy = resolve(prepared.buildRoot, "packages/shared/src/utils/call-idle-policy.ts");
       const hooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-conversation-calls.ts");
       const ttsHooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-tts.ts");
       const select = resolve(prepared.buildRoot, "packages/client/src/components/ui/Select.tsx");
@@ -2086,6 +2088,7 @@ import { ChevronRight, Loader2, Phone, PhoneIncoming, PhoneOff } from "lucide-re
 import { toast } from "sonner";
 import { Select } from ${JSON.stringify(select)};
 import { ConversationCallSurface } from ${JSON.stringify(surface)};
+import { CALL_IDLE_DELAY_OPTIONS, readCallIdleSettings } from ${JSON.stringify(idlePolicy)};
 import { useAcceptConversationCall, useConversationCallStatus, useDeclineConversationCall, useStartConversationCall } from ${JSON.stringify(hooks)};
 import { useTTSConfig, useUpdateTTSConfig } from ${JSON.stringify(ttsHooks)};
 window.addEventListener("marinara-capability-server-event", (event) => { if (event.detail?.packageId === "conversation-calls") void client.invalidateQueries({ queryKey: ["conversation-calls"] }); }); let expandedChatId = null; const listeners = new Set(); function setExpanded(chatId) { expandedChatId = chatId; for (const listener of listeners) listener(); } function useExpanded(chatId) { const [, redraw] = useState(0); useEffect(() => { const fn = () => redraw((v) => v + 1); listeners.add(fn); return () => listeners.delete(fn); }, []); return expandedChatId === chatId; }
@@ -2144,6 +2147,7 @@ function Settings({ props }) {
   const setCallReasoning = (next) => updateMetadata({ conversationCallReasoningEffort: next || null });
   const audio = value?.callAudioEnabled === true;
   const videoInput = value?.callVideoInputEnabled === true;
+  const idleSettings = readCallIdleSettings(metadata);
   const videoPresence = value?.callCharacterVideoEnabled === true;
   const automaticClips = videoPresence && value?.callAutomaticVideoClipsEnabled === true;
   const customClips = videoPresence && value?.callCustomVideoClipsEnabled === true;
@@ -2177,6 +2181,14 @@ function Settings({ props }) {
           <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">Call summary connection</span>
           <Select label="Call summary connection" aria-describedby={hintId + "summary"} value={summaryConnectionId} options={summaryConnectionOptions} onChange={(next) => updateMetadata({ conversationCallSummaryConnectionId: next || null })} className={callFieldClass} />
           <span id={hintId + "summary"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
+        </div>
+        <div className="space-y-1.5 rounded-lg bg-[var(--background)]/35 px-2.5 py-2">
+          <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">When the call is quiet</span>
+          <Toggle label="Idle check-in" description="One character checks in once when you’re quiet for a while. More talkative characters are more likely to initiate it." enabled={idleSettings.nudgeEnabled} onClick={() => updateMetadata({ conversationCallIdleNudgeEnabled: !idleSettings.nudgeEnabled })} />
+          {idleSettings.nudgeEnabled ? <Select label="Check-in delay" value={String(idleSettings.nudgeMs / 1000)} options={CALL_IDLE_DELAY_OPTIONS} onChange={(next) => updateMetadata({ conversationCallIdleNudgeSeconds: Number(next) })} className={callFieldClass} /> : null}
+          <Toggle label="Group call banter" description="Two characters can chat briefly with each other once during your silence, without needing you to reply." enabled={idleSettings.banterEnabled} onClick={() => updateMetadata({ conversationCallIdleBanterEnabled: !idleSettings.banterEnabled })} />
+          {idleSettings.banterEnabled ? <Select label="Banter delay" value={String(idleSettings.banterMs / 1000)} options={CALL_IDLE_DELAY_OPTIONS} onChange={(next) => updateMetadata({ conversationCallIdleBanterSeconds: Number(next) })} className={callFieldClass} /> : null}
+          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Each happens at most once until you speak or send a new message. They wait at least 30 seconds between attempts and stay quiet if you explicitly say you’re away.</span>
         </div>
         <Toggle label="Call audio pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
       </div>
@@ -2230,7 +2242,7 @@ function Root({ element }) {
       }
     }}>{start.isPending ? <Loader2 size="0.875rem" className="animate-spin" /> : active ? <PhoneIncoming size="0.875rem" /> : <Phone size="0.875rem" />}</button>;
   }
-  if (expanded && active) return <div className="absolute inset-0 z-40 flex min-h-0 bg-[var(--background)]"><ConversationCallSurface chatId={chatId} session={active} characterMap={props.characterMap || new Map()} chatCharIds={props.chatCharIds || []} personaInfo={props.personaInfo} onEnded={() => setExpanded(null)} embedded /></div>;
+  if (expanded && active) return <div className="absolute inset-0 z-40 flex min-h-0 bg-[var(--background)]"><ConversationCallSurface chatId={chatId} session={active} idleSettings={props.metadata} characterMap={props.characterMap || new Map()} chatCharIds={props.chatCharIds || []} personaInfo={props.personaInfo} onEnded={() => setExpanded(null)} embedded /></div>;
   if (ringing && !active) return <div className="px-3 pb-2"><div className="flex w-full items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-3 shadow-xl"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"><PhoneIncoming size="1rem" /></div><div className="min-w-0 flex-1 text-sm font-semibold">Incoming call</div><button type="button" className="mari-chrome-control h-9 w-9 p-0 text-[var(--destructive)]" onClick={() => void decline.mutateAsync(ringing.id)}><PhoneOff size="0.875rem" /></button><button type="button" className="mari-chrome-control h-9 w-9 p-0 text-emerald-400" onClick={async () => { await accept.mutateAsync(ringing.id); setExpanded(chatId); }}><Phone size="0.875rem" /></button></div></div>;
   return null;
 }

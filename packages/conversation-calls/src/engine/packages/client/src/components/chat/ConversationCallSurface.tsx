@@ -110,8 +110,16 @@ import { ReactionAddButton } from "./ReactionAddButton";
 import { MessageReactions } from "./MessageReactions";
 import { toggleReaction, USER_REACTOR } from "../../lib/reactions";
 import { api, ApiError, getApiErrorMessage } from "../../lib/api-client";
+import {
+  initialCallIdleState,
+  markCallIdleAttempt,
+  nextCallIdleKind,
+  readCallIdleSettings,
+  CALL_IDLE_MAX_SECONDS,
+} from "../../../../shared/src/utils/call-idle-policy";
 
 interface ConversationCallSurfaceProps {
+  idleSettings?: unknown;
   chatId: string;
   session: ConversationCallSession;
   characterMap: CharacterMap;
@@ -175,8 +183,7 @@ const MOBILE_CALL_PICKER_TABS: ConversationMediaPickerTab[] = [
   { id: "stickers", label: "Stickers" },
 ];
 
-const CALL_SILENCE_CHECK_MS = 150_000;
-const CALL_SILENCE_POLL_MS = 10_000;
+const CALL_SILENCE_POLL_MS = 5_000;
 const CALL_TTS_INTERRUPT_VOICED_MS = 600;
 const CALL_TTS_MAX_REQUEST_CHARS = 3_900;
 const CALL_VIDEO_LOOP_GUARD_SECONDS = 0.12;
@@ -1207,6 +1214,7 @@ function readMicPreferences() {
 }
 
 export function ConversationCallSurface({
+  idleSettings,
   chatId,
   session,
   characterMap,
@@ -1285,7 +1293,9 @@ export function ConversationCallSurface({
     '[role="menu"][aria-label="Connections"]',
   );
   const lastUserActivityAtRef = useRef(0);
-  const lastIdleCheckAtRef = useRef(0);
+  const idleStateRef = useRef(initialCallIdleState());
+  const idleInteractionRef = useRef(false);
+  const idlePolicy = useMemo(() => readCallIdleSettings(idleSettings), [idleSettings]);
   const playingTurnsRef = useRef(false);
   const activeCallVoiceRef = useRef<ActiveCallVoice | null>(null);
   const interruptedVoiceKeyRef = useRef<string | null>(null);
@@ -1589,8 +1599,9 @@ export function ConversationCallSurface({
   }, [session.id]);
 
   const markUserActivity = useCallback(() => {
+    if (idleInteractionRef.current) callReplyAbortRef.current?.abort();
     lastUserActivityAtRef.current = Date.now();
-    lastIdleCheckAtRef.current = 0;
+    idleStateRef.current = initialCallIdleState();
   }, []);
 
   const enqueueCallInteraction = useCallback(
@@ -1626,7 +1637,7 @@ export function ConversationCallSurface({
   useEffect(() => {
     if (session.status !== "active") return;
     lastUserActivityAtRef.current = Date.now();
-    lastIdleCheckAtRef.current = 0;
+    idleStateRef.current = initialCallIdleState();
   }, [session.id, session.status]);
 
   useEffect(() => {
@@ -1723,7 +1734,7 @@ export function ConversationCallSurface({
     const timestamp = Date.parse(latestUserMessage.createdAt);
     if (Number.isFinite(timestamp) && timestamp > lastUserActivityAtRef.current) {
       lastUserActivityAtRef.current = timestamp;
-      lastIdleCheckAtRef.current = 0;
+      idleStateRef.current = initialCallIdleState();
     }
   }, [messages]);
 
@@ -2483,26 +2494,47 @@ export function ConversationCallSurface({
     const interval = window.setInterval(() => {
       if (userStatus !== "active") return;
       if (document.visibilityState === "hidden") return;
-      if (queuedCallInteractions > 0 || playingTurnsRef.current) return;
+      if (queuedCallInteractions > 0 || playingTurnsRef.current || userSpeakingRef.current || draft.trim()) return;
       const now = Date.now();
-      const quietMs = now - lastUserActivityAtRef.current;
-      if (quietMs < CALL_SILENCE_CHECK_MS) return;
-      if (now - lastIdleCheckAtRef.current < CALL_SILENCE_CHECK_MS) return;
-      lastIdleCheckAtRef.current = now;
+      const epoch = lastUserActivityAtRef.current;
+      const quietMs = now - epoch;
+      const idleKind = nextCallIdleKind(idlePolicy, idleStateRef.current, quietMs, now, visibleCharacterIds.length);
+      if (!idleKind) return;
+      idleStateRef.current = markCallIdleAttempt(idleStateRef.current, idleKind, now);
       void enqueueCallInteraction(
         async () => {
-          await streamCallReply("idle", {
-            quietMs,
-            debugMode: useUIStore.getState().debugMode,
-            ...readCallMusicPlayerState(),
-          });
+          if (lastUserActivityAtRef.current !== epoch) return;
+          idleInteractionRef.current = true;
+          try {
+            await streamCallReply("idle", {
+              idleKind,
+              activeCharacterIds: visibleCharacterIds,
+              quietMs: Math.min(quietMs, CALL_IDLE_MAX_SECONDS * 1000),
+              debugMode: useUIStore.getState().debugMode,
+              ...readCallMusicPlayerState(),
+            });
+          } finally {
+            idleInteractionRef.current = false;
+            if (lastUserActivityAtRef.current === epoch) {
+              idleStateRef.current = { ...idleStateRef.current, lastAttemptAt: Date.now() };
+            }
+          }
         },
-        "Call idle check failed.",
+        "Call idle interaction failed.",
         { quiet: true },
       );
     }, CALL_SILENCE_POLL_MS);
     return () => window.clearInterval(interval);
-  }, [enqueueCallInteraction, queuedCallInteractions, session.status, streamCallReply, userStatus]);
+  }, [
+    draft,
+    enqueueCallInteraction,
+    idlePolicy,
+    queuedCallInteractions,
+    session.status,
+    streamCallReply,
+    userStatus,
+    visibleCharacterIds,
+  ]);
 
   const toggleCamera = useCallback(async () => {
     if (!videoControlsEnabled) {
