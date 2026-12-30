@@ -398,7 +398,10 @@ test("call backgrounds are per-conversation and gallery videos are silent", asyn
     await page.route(`**${videoUrl}`, (route) => route.fulfill({ contentType: "video/webm", body: webm }));
     await page.route(`**/api/gallery/${chat.id}/generate-image`, (route) => {
       const body = route.request().postDataJSON();
-      expect(body.kind).toBe("background");
+      expect(body.kind).toBe("picture");
+      expect(body.shape).toBe("wide");
+      expect(body.characterIds).toEqual([]);
+      expect(body.includePersona).toBe(false);
       expect(body.prompt).toContain("rainy apartment");
       generated = true;
       return route.fulfill({ json: { id: "generated", url: generatedUrl, prompt: "Call background" } });

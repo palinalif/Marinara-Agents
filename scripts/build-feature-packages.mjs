@@ -827,7 +827,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.8.0",
+    version: "1.8.1",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -2186,8 +2186,6 @@ function Settings({ props }) {
           <Select label="Call summary connection" aria-describedby={hintId + "summary"} value={summaryConnectionId} options={summaryConnectionOptions} onChange={(next) => updateMetadata({ conversationCallSummaryConnectionId: next || null })} className={callFieldClass} />
           <span id={hintId + "summary"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
         </div>
-        {getCallAvatarTile() ? <Toggle label="Animated avatar presence" description="Use the character’s configured animated avatar in the call. If the model is unavailable, show its normal picture or video clips." enabled={metadata.conversationCallAnimatedAvatars === true} onClick={() => updateMetadata({ conversationCallAnimatedAvatars: metadata.conversationCallAnimatedAvatars !== true })} /> : null}
-        <CallBackgroundSettings chatId={props.chatId} selection={metadata.conversationCallBackground} onChange={(next) => updateMetadata({ conversationCallBackground: next })} />
         <Toggle label="Call audio pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
       </div>
       {audio ? <div className="space-y-2 border-t border-[var(--border)]/60 pt-3">
@@ -2204,6 +2202,10 @@ function Settings({ props }) {
         </div>
         {videoPresence ? <p className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Character video presence uses clips from Character sprites. Automatic clips generate cached idle and talking clips from character avatars; Custom clips let characters sparsely create one-off requested clips.</p> : null}
       </div> : <p className="rounded-lg border border-dashed border-[var(--border)] px-2.5 py-2 text-[0.59375rem] leading-snug text-[var(--muted-foreground)]">Turn on the call audio pipeline here to use local mic transcription, browser speech recognition, manual system dictation, optional provider-native audio/video input, and call controls.</p>}
+      <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-3">
+        {getCallAvatarTile() ? <Toggle label="Animated avatar presence" description="Use the character’s configured animated avatar in the call. If the model is unavailable, show its normal picture or video clips." enabled={metadata.conversationCallAnimatedAvatars === true} onClick={() => updateMetadata({ conversationCallAnimatedAvatars: metadata.conversationCallAnimatedAvatars !== true })} /> : null}
+        <CallBackgroundSettings chatId={props.chatId} selection={metadata.conversationCallBackground} onChange={(next) => updateMetadata({ conversationCallBackground: next })} />
+      </div>
     </> : null}
     </div> : null}
   </section>;

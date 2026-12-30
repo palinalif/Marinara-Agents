@@ -89,13 +89,15 @@ export function CallBackgroundSettings({
       const cards = await Promise.all(ids.map((id) => api.get<unknown>(`/characters/${encodeURIComponent(id)}`)));
       const prompt = buildCharacterBackgroundPrompt(cards);
       if (!prompt) throw new Error("No character card was available for the background.");
-      // Reuse the Engine's background prompt and image connection. Nothing is sent as a chat message.
+      // Conversation supports the gallery picture API, not the Maps-only background kind. No cast or message.
       return await api.post<{ id: string; url: string }>(
         `/gallery/${encodeURIComponent(targetChatId)}/generate-image`,
         {
-          kind: "background",
+          kind: "picture",
           title: "Call background",
           shape: "wide",
+          characterIds: [],
+          includePersona: false,
           prompt,
         },
       );

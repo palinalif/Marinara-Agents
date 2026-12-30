@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   buildCallBackgroundAssets,
   parseCallBackgroundSelection,
@@ -61,3 +62,17 @@ assert.doesNotMatch(prompt, /Pink hair/);
 assert.match(prompt, /no people/i);
 assert.equal(buildCharacterBackgroundPrompt([]), null);
 console.log("Calls background media selection, scope validation, and character prompt passed.");
+
+// The Engine's gallery `background` kind is Maps-only (Roleplay/Game). The call button must use the
+// Conversation-compatible `picture` kind, select a wide shape and never select cast or persona references.
+const settingsSource = readFileSync(
+  new URL(
+    "../packages/conversation-calls/src/engine/packages/client/src/components/chat/CallBackground.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+assert.match(
+  settingsSource,
+  /kind: "picture",[\s\S]*?shape: "wide",[\s\S]*?characterIds: \[\],[\s\S]*?includePersona: false,/u,
+);

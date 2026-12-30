@@ -377,7 +377,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.8.0",
+        "version": "1.8.1",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a command and an agent in Chat settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.3",
@@ -412,8 +412,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "eea07927a8f31aa1c940bf65d1b831522ecee22a73bdfd93251bfcacf6658902",
-            "bytes": 189373
+            "sha256": "e1e28f6b134a912814b4a1370070711dfd5e70254c00885725039fc4e426763b",
+            "bytes": 189490
           }
         ],
         "permissions": [
@@ -435,9 +435,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.8.0.zip",
-        "sha256": "482813a3521e3eaa75450c817450922bb7655a4161b853baad4cc8f84441e61f",
-        "bytes": 588074
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.8.1.zip",
+        "sha256": "670e854133e3e9fe16c833a62438974dbf6531e942c3c2adad9c328ad6ff9fa5",
+        "bytes": 588191
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },

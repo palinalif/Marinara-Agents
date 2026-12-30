@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.8.1 — 2026-12-30
+
+- Fix generating call backgrounds from the character card in Conversation mode. The request uses a wide gallery picture without adding character or persona appearances.
+- Place animated avatar presence and call backgrounds together after the existing character video controls, including when the mic pipeline is off.
+
 ## 1.8.0 — 2026-12-30
 
 - Animated avatar presence in a conversation’s Calls settings shows each character’s configured avatar during a call. Their lips follow their own voice; characters without a working model keep their existing picture or video clips. The option appears on Engines that support animated call avatars.
