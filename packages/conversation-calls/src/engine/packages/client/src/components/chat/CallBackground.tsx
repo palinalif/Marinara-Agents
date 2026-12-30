@@ -98,6 +98,7 @@ export function CallBackgroundSettings({
           shape: "wide",
           characterIds: [],
           includePersona: false,
+          writePrompt: true,
           prompt,
         },
       );
@@ -182,7 +183,8 @@ export function CallBackgroundSettings({
         {generate.isPending ? "Generating background…" : "Generate from character card"}
       </button>
       <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
-        Draws one background using your image generation connection, then saves it to this chat’s gallery.
+        The prompt model writes scenery from the card, then your image connection draws it and saves it to this chat’s
+        gallery.
       </span>
     </div>
   );

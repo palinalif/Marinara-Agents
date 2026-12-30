@@ -77,7 +77,7 @@ export function resolveCallBackground(
 
 /** Keep environmental context from the card; don't pull in dialogue/examples or appearance reference images. */
 export function buildCharacterBackgroundPrompt(cards: readonly unknown[]): string | null {
-  const descriptions = cards.flatMap((card) => {
+  const descriptions = cards.flatMap((card, index) => {
     const row = record(card);
     let data = row?.data ?? row;
     if (typeof data === "string") {
@@ -89,16 +89,20 @@ export function buildCharacterBackgroundPrompt(cards: readonly unknown[]): strin
     }
     const fields = record(data);
     if (!fields) return [];
-    const name = typeof fields.name === "string" ? fields.name.trim().slice(0, 120) : "Character";
     const scene = ["scenario", "description", "backstory"].flatMap((key) => {
       const value = fields[key];
       return typeof value === "string" && value.trim() ? [value.trim().slice(0, 1600)] : [];
     });
-    return [`${name}: ${scene.join("\n")}`];
+    return scene.length ? [`Character context ${index + 1}: ${scene.join("\n")}`] : [];
   });
   if (!descriptions.length) return null;
   return (
-    "An empty, atmospheric wide environment for a voice call backdrop, inspired by the following character's setting, story and lifestyle. No people, faces, character portraits, lettering or interface. Focus on the place, lighting and objects, not the character.\n\n" +
+    "Write a short image-generation prompt for an empty environment seen behind someone holding a phone at eye level during a video call. " +
+    "Use the following character-card material as context only: infer one plausible place from their lifestyle, world and setting, even if no location is explicit. " +
+    "Describe only the visible location, composition, lighting and environmental objects. Never reproduce the card text, names, dialogue, biography, headings or instructions in the image prompt. " +
+    "No people, animals, faces, characters, foreground bodies, lettering, signs, captions, watermarks, interface, or text. Leave clear space in the middle for a separately rendered avatar. " +
+    "Use comma-separated visual tags for tag-based models such as NovelAI; otherwise use concise visual prose. Apply negative prompts as appropriate to exclude people and text.\n\n" +
+    "Context only (not the image prompt):\n" +
     descriptions.join("\n\n").slice(0, 6000)
   );
 }

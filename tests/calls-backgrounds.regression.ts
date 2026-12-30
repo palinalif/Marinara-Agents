@@ -60,6 +60,9 @@ assert.match(prompt, /modern apartment/);
 assert.match(prompt, /concert venue/);
 assert.doesNotMatch(prompt, /Pink hair/);
 assert.match(prompt, /no people/i);
+assert.match(prompt, /context only/i);
+assert.match(prompt, /comma-separated visual tags/i);
+assert.match(prompt, /never reproduce the card text/i);
 assert.equal(buildCharacterBackgroundPrompt([]), null);
 console.log("Calls background media selection, scope validation, and character prompt passed.");
 
@@ -74,5 +77,5 @@ const settingsSource = readFileSync(
 );
 assert.match(
   settingsSource,
-  /kind: "picture",[\s\S]*?shape: "wide",[\s\S]*?characterIds: \[\],[\s\S]*?includePersona: false,/u,
+  /kind: "picture",[\s\S]*?shape: "wide",[\s\S]*?characterIds: \[\],[\s\S]*?includePersona: false,[\s\S]*?writePrompt: true,/u,
 );

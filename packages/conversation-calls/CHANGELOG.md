@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.9.2 — 2026-12-30
+
+- Generate a call background by having the Prompt model distill character-card context into a scenery-only image prompt, rather than sending raw biography or instructions to the image generator. Uses the configured Prompt model and image connection, with no character captions.
+
 ## 1.9.1 — 2026-12-30
 
 - The focused mobile 2D avatar draws at its enlarged camera size before cropping, rather than enlarging a lower-resolution image. Group tiles keep their lower rendering budget.

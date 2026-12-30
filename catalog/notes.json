@@ -236,6 +236,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.9.2",
+          "date": "2026-12-30",
+          "notes": "- Generate a call background by having the Prompt model distill character-card context into a scenery-only image prompt, rather than sending raw biography or instructions to the image generator. Uses the configured Prompt model and image connection, with no character captions.",
+          "highlight": false
+        },
+        {
           "version": "1.9.1",
           "date": "2026-12-30",
           "notes": "- The focused mobile 2D avatar draws at its enlarged camera size before cropping, rather than enlarging a lower-resolution image. Group tiles keep their lower rendering budget.",
@@ -348,12 +354,6 @@
           "date": "2026-11-11",
           "notes": "- Changed: Calls reads characters through Marinara Engine instead of a bundled copy of its storage, so a later change to how the Engine stores characters can't leave them blank. The `[memory]` command saves only the character's memories, so a card edit made at the same time is kept. Needs a Marinara Engine with capability API 1.819 or newer. (#2242)",
           "highlight": false
-        },
-        {
-          "version": "1.1.9",
-          "date": "2026-11-10",
-          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update stores personas in a new format, and older Calls versions read every persona there as blank: no name, description, appearance or About Me in calls, call prompts and persona videos. Calls now reads personas through Marinara Engine, which reads both formats. Your personas and chats stay as they are. (#2230)",
-          "highlight": true
         }
       ]
     },

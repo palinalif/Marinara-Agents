@@ -402,7 +402,9 @@ test("call backgrounds are per-conversation and gallery videos are silent", asyn
       expect(body.shape).toBe("wide");
       expect(body.characterIds).toEqual([]);
       expect(body.includePersona).toBe(false);
+      expect(body.writePrompt).toBe(true);
       expect(body.prompt).toContain("rainy apartment");
+      expect(body.prompt).toContain("Context only");
       generated = true;
       return route.fulfill({ json: { id: "generated", url: generatedUrl, prompt: "Call background" } });
     });
