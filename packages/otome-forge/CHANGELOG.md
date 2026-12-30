@@ -1,5 +1,15 @@
 # Otome Hearth release notes
 
+## 0.97.0 — 2026-12-30
+
+- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.
+- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.
+
+## 0.96.0 — 2026-12-30
+
+- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.
+- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.
+
 ## 0.95.1 — 2026-12-30
 
 - On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.

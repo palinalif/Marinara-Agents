@@ -236,6 +236,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.10.0",
+          "date": "2026-12-30",
+          "notes": "- Configure idle check-ins per conversation: select a silence delay or disable them. One available character is chosen by talkativeness, with at most one check-in per stretch of silence and no hidden commands.\n- Optionally let two characters in a group call have a short in-character conversation while the user is quiet. A separate delay, cooldown and four-turn cap keep it from becoming endless chatter.",
+          "highlight": true
+        },
+        {
           "version": "1.9.3",
           "date": "2026-12-30",
           "notes": "- Call backgrounds explicitly append people, characters, faces and text to the image generator’s undesired content while preserving the existing negative prompt. The text prompt is compiled once; only the final request draws an image.",
@@ -348,12 +354,6 @@
           "date": "2026-12-14",
           "notes": "- A call now answers with the model you picked for the chat in the model selector, as the chat's replies do. Before, a call used the model saved on that Model, so a pick you had not starred was ignored: an audio model picked for Provider Native audio input failed with \"cannot receive provider-native audio input\". (Pasta-Devs/Marinara-Engine#10793)",
           "highlight": false
-        },
-        {
-          "version": "1.1.11",
-          "date": "2026-12-01",
-          "notes": "- Important: please install this update before your next Marinara Engine update. That Engine update hands packages each persona in the same card format as characters, and older Calls versions would read a persona's appearance, backstory, About Me and avatar there as blank in calls, call prompts and persona videos. Calls now reads personas in both formats. Your personas and chats stay as they are. (#2554)",
-          "highlight": true
         }
       ]
     },
@@ -1100,6 +1100,18 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.97.0",
+          "date": "2026-12-30",
+          "notes": "- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.\n- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.",
+          "highlight": true
+        },
+        {
+          "version": "0.96.0",
+          "date": "2026-12-30",
+          "notes": "- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.\n- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.",
+          "highlight": true
+        },
+        {
           "version": "0.95.1",
           "date": "2026-12-30",
           "notes": "- On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.",
@@ -1206,18 +1218,6 @@
           "date": "2026-12-23",
           "notes": "- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.",
           "highlight": false
-        },
-        {
-          "version": "0.89.1",
-          "date": "2026-12-23",
-          "notes": "- Wardrobe and the story keep the original picture if background removal leaves a blank sprite. For supported PNGs, Hearth also checks whether most of the figure disappeared against a bright, solid background. Update Marinara Engine too so Hearth can rebuild cut-outs from earlier cleanup revisions without spending image credits.",
-          "highlight": false
-        },
-        {
-          "version": "0.89.0",
-          "date": "2026-12-23",
-          "notes": "- You can play a game or leave the Album while Hearth plans a Hangout with friends. When you’re ready, open Album → Hangouts and choose Continue. You can also cancel a pending plan or try again if it fails.",
-          "highlight": true
         }
       ]
     },

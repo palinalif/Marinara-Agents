@@ -377,7 +377,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.9.3",
+        "version": "1.10.0",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a command and an agent in Chat settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.3",
@@ -407,13 +407,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "cb0069b722070cf38646ed7ccff2792835b8cdcba543b3ef6ba5b9ac1b580b1a",
-            "bytes": 396276
+            "sha256": "c1ddb559fa9a78867a1975be77d76361831626dbbbf14a579dcdfaadf1289e94",
+            "bytes": 400534
           },
           {
             "path": "client.js",
-            "sha256": "d8bca499e574fe6c24c59f0f6f717f547b3c2c151da8130737e65709d0aa763d",
-            "bytes": 195155
+            "sha256": "c0eafd7518eee892fb562857a56fbe4addb14198c45ca30acebc5621c5bb2dd0",
+            "bytes": 197876
           }
         ],
         "permissions": [
@@ -435,9 +435,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.9.3.zip",
-        "sha256": "d71329c408d0483b8100b0ff04ff4ae92b16774067ad19e871ce0c6ca3f93ebf",
-        "bytes": 593856
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.10.0.zip",
+        "sha256": "9345549cee44128e74be3f8b798a4ba76786757567c483194deb7348d101a5bf",
+        "bytes": 600836
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
     },
@@ -3629,7 +3629,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.95.1",
+        "version": "0.97.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3688,18 +3688,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "a394fc91a186803da2282bb2c0370ac1a65417408db8703f3b403742a949e7b5",
-            "bytes": 1088732
+            "sha256": "8149de70b1af44109610cbf1bb4a6d4c91c471cba3af71e5c35c030146d7d8ea",
+            "bytes": 1089293
           },
           {
             "path": "phone-server.js",
-            "sha256": "3b2727a62a5fae6ee1189b1a0c29788f990bf944abfb2b15ae248726a635c1ae",
-            "bytes": 1573938
+            "sha256": "73ea95cee93a58347aa77f1932a89f9e81e31c1a7f0e99f48291c77121888e3c",
+            "bytes": 1574499
           },
           {
             "path": "client.js",
-            "sha256": "ffa9024d7070c86e9812e3560ebc6c62be788b5d8da6aca5a44ddd22ba254feb",
-            "bytes": 1873005
+            "sha256": "ee3b7e200600ef81335a182e5f18b8f26ab6847c568b2d400b126fb95f6f3cb4",
+            "bytes": 1874527
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3828,9 +3828,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.95.1.zip",
-        "sha256": "ce6f8f8cf7c27b17e48a5cfd34d2a1bef56d11d96f37a066bf16e0730240489d",
-        "bytes": 5608221
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.97.0.zip",
+        "sha256": "a74e824f684a40e773cf0b0984494aa1f78624edb1180d89f7cd86cd3305c559",
+        "bytes": 5610865
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },

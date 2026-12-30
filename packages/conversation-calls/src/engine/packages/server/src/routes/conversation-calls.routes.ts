@@ -1,4 +1,17 @@
 import { basename, extname } from "node:path";
+import { z } from "zod";
+import {
+  callTalkativeness,
+  chooseCallIdleSpeakers,
+  constrainCallIdleTurns,
+  initialCallIdleState,
+  isCallIdleKindDue,
+  markCallIdleAttempt,
+  readCallIdleSettings,
+  type CallIdleKind,
+  type CallIdleState,
+  type IdleSpeaker,
+} from "../../../shared/src/utils/call-idle-policy.js";
 import {
   CONVERSATION_CALL_CHARACTER_VIDEO_CLIP_KINDS,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -169,7 +182,13 @@ type CallCharacter = {
   avatarPath: string | null;
   presenceStatus: CallPresenceStatus;
   presenceActivity: string;
+  talkativeness: number;
 };
+type IdlePlan = { kind: CallIdleKind; speakers: IdleSpeaker[]; epoch: string };
+const callIdleRequestSchema = conversationCallIdleSchema.extend({
+  idleKind: z.enum(["nudge", "banter"]).default("nudge"),
+  activeCharacterIds: z.array(z.string().min(1).max(200)).max(100).optional(),
+});
 
 function parseJsonRecord(value: unknown): Record<string, unknown> {
   if (!value) return {};
@@ -885,7 +904,7 @@ function finalizeCallTurns(turns: ConversationCallTurn[], fallbackSpeaker: strin
     .filter((turn) => turn.mode === "command" || turn.content.length > 0);
 }
 
-function parseModelTurns(text: string, fallbackSpeaker: string): ConversationCallTurn[] {
+function parseModelTurns(text: string, fallbackSpeaker: string, idlePlan?: IdlePlan): ConversationCallTurn[] {
   const trimmed = text.trim();
   if (!trimmed) return [];
   const first = trimmed.indexOf("{");
@@ -893,12 +912,13 @@ function parseModelTurns(text: string, fallbackSpeaker: string): ConversationCal
   if (first >= 0 && last > first) {
     try {
       const raw = JSON.parse(trimmed.slice(first, last + 1));
-      const turns = normalizeTurns(raw, fallbackSpeaker);
-      if (turns.length > 0) return turns;
+      // An explicit empty array is a valid decision to stay quiet, not spoken JSON.
+      if (conversationCallModelResponseSchema.safeParse(raw).success) return normalizeTurns(raw, fallbackSpeaker);
     } catch {
       /* fall back below */
     }
   }
+  if (idlePlan) return []; // Never read malformed structured output aloud as an unsolicited idle reply.
   return finalizeCallTurns(
     repairPrefixedCallTurns({ speakerName: fallbackSpeaker, mode: "voice", content: trimmed }, fallbackSpeaker),
     fallbackSpeaker,
@@ -956,6 +976,9 @@ async function resolveCallCharacters(
   options?: { metadata?: Record<string, unknown>; now?: Date },
 ): Promise<CallCharacter[]> {
   const rows = await Promise.all(characterIds.map((id) => chars.getById(id)));
+  const schedules = options?.metadata
+    ? (getEnabledConversationSchedules(options.metadata) as Record<string, WeekSchedule>)
+    : {};
   return rows.flatMap((row, index) => {
     if (!row) return [];
     const data = parseCharacterData(row);
@@ -971,6 +994,10 @@ async function resolveCallCharacters(
         avatarPath: row.avatarPath ?? null,
         presenceStatus: presence.status,
         presenceActivity: presence.activity,
+        talkativeness: callTalkativeness(
+          parseJsonRecord(data.extensions).talkativeness,
+          schedules[row.id]?.talkativeness,
+        ),
       },
     ];
   });
@@ -982,6 +1009,7 @@ async function buildCallPrompt(input: {
   session: ConversationCallSession;
   userText: string;
   userInputKind?: "speech" | "text" | "system";
+  idlePlan?: IdlePlan;
   latestCallMessageId?: string | null;
   nativeMedia?: ChatMediaAttachment[];
   musicPlayerEnabled?: boolean;
@@ -1067,7 +1095,7 @@ async function buildCallPrompt(input: {
           .catch(() => null)
       : null;
   const soundNames = (await createConversationCallsStorage(input.app.db).listSounds()).map((sound) => sound.name);
-  if (characterVideoPresenceEnabled) {
+  if (!input.idlePlan && characterVideoPresenceEnabled) {
     const manifests = await Promise.all(
       characters.map((character) =>
         getConversationCallCharacterVideoManifest({
@@ -1089,7 +1117,7 @@ async function buildCallPrompt(input: {
       if (readyClips.length > 0) playableCustomClipTargets.push(`${characterName}: ${readyClips.join(", ")}`);
     });
   }
-  if (metadata.characterCommands !== false) {
+  if (!input.idlePlan && metadata.characterCommands !== false) {
     const schedules = getEnabledConversationSchedules(metadata) as Record<string, WeekSchedule>;
     const allChatsForCrossPost = await chats.list();
     const crossPostTargets = allChatsForCrossPost.filter((candidate) => {
@@ -1214,7 +1242,7 @@ async function buildCallPrompt(input: {
     .map((item, index) => `${index + 1}. ${item.kind} (${item.mimeType}${item.filename ? `, ${item.filename}` : ""})`)
     .join("\n");
   const commandInstructions =
-    commandPromptLines.length > 0
+    !input.idlePlan && commandPromptLines.length > 0
       ? [
           "<commands>",
           "Here are your optional, hidden call commands. Use them only when they genuinely fit the live call.",
@@ -1255,7 +1283,9 @@ async function buildCallPrompt(input: {
     nativeMedia.length > 0
       ? "The latest user input includes provider-native audio and/or video attachments. Use those attachments as the primary evidence for what the user said or showed; the written marker is only a label."
       : "",
-    "If the latest input is a call-silence check, do not treat it as something the user said. If the user recently said they were going away, brb, busy, sleeping, or intentionally quiet, return no turns and wait patiently. Otherwise, one character may ask if the user is still there or all right.",
+    input.idlePlan
+      ? "This input is a system-triggered silence event, not the user's words. If the user recently said they were going away, brb, busy, sleeping, or intentionally quiet, return an empty turns array. Do not use any hidden commands during an idle event."
+      : "If the latest input is a call-silence check, do not treat it as something the user said. If the user recently said they were going away, brb, busy, sleeping, or intentionally quiet, return no turns and wait patiently. Otherwise, one character may ask if the user is still there or all right.",
     'Use [leave_call] only when the speaking character personally leaves the call. Use [end_call] only when the call should end for everyone. If a character should say something before ending the call, emit that voice or text turn first, then emit a separate command turn with content "[end_call]".',
     voiceCapableCharacters.length > 0
       ? `Characters with configured voices: ${voiceCapableCharacters.map((character) => character.name).join(", ")}.`
@@ -1265,6 +1295,11 @@ async function buildCallPrompt(input: {
       : "",
     "If the call history says [User interrupted when you were speaking this.], treat that quoted speech as cut off mid-call; do not assume the user heard the rest, and respond to the interruption naturally.",
     "Characters available in this call (only those can speak, type, or run commands): " + characterNames + ".",
+    input.idlePlan
+      ? input.idlePlan.kind === "nudge"
+        ? `Only ${input.idlePlan.speakers[0]?.name} may speak for this silence event. Return at most one brief, natural check-in to the user, or no turns.`
+        : `Only ${input.idlePlan.speakers.map((s) => s.name).join(" and ")} may speak for this silence event. Begin with ${input.idlePlan.speakers[0]?.name}; alternate 2 to 4 short turns of character-to-character banter. Speak to one another, not the user, and do not ask the user to reply. If it would be unnatural, return no turns.`
+      : "",
     "</instructions>",
   ].join("\n");
 
@@ -1345,6 +1380,7 @@ async function createCallTurns(input: {
   connections: ConnectionsStorage;
   userText: string;
   userInputKind?: "speech" | "text" | "system";
+  idlePlan?: IdlePlan;
   latestCallMessageId?: string | null;
   nativeMedia?: ChatMediaAttachment[];
   musicPlayerEnabled?: boolean;
@@ -1360,12 +1396,13 @@ async function createCallTurns(input: {
     session: input.session,
     userText: input.userText,
     userInputKind: input.userInputKind,
+    idlePlan: input.idlePlan,
     latestCallMessageId: input.latestCallMessageId,
     nativeMedia: input.nativeMedia,
     musicPlayerEnabled: input.musicPlayerEnabled,
     musicPlayerSource: input.musicPlayerSource,
   });
-  const fallbackSpeaker = prompt.characters[0]?.name ?? "Character";
+  const fallbackSpeaker = input.idlePlan?.speakers[0]?.name ?? prompt.characters[0]?.name ?? "Character";
   const debugOverrideEnabled = input.debugMode === true;
   const shouldLogDebug = debugOverrideEnabled || logger.isLevelEnabled("debug");
   const debugLog = (message: string, ...args: any[]) => {
@@ -1432,7 +1469,19 @@ async function createCallTurns(input: {
       throw new Error("The call model's reply broke off before it finished.");
     }
     const rawContent = result.content ?? "";
-    const turns = parseModelTurns(rawContent, fallbackSpeaker);
+    const parsedTurns = parseModelTurns(rawContent, fallbackSpeaker, input.idlePlan);
+    // Idle plans are selected by the server, not the model. Enforce exact speakers, ordered turn limits and
+    // no command side effects, even for a model that ignores the instructions. Only the sanitized result is played.
+    const turns = input.idlePlan
+      ? constrainCallIdleTurns(
+          input.idlePlan.kind,
+          input.idlePlan.speakers,
+          parsedTurns.map((turn) => ({
+            ...turn,
+            characterId: resolveTurnCharacterId(turn, input.idlePlan!.speakers),
+          })),
+        )
+      : parsedTurns;
     if (shouldLogDebug) {
       debugLog(
         "[conversation-call/debug] Raw model response callId=%s chatId=%s chars=%d\n%s",
@@ -2432,6 +2481,7 @@ export function conversationCallsRoutes(
   const characters = createCharactersStorage(app.db);
   // Replies the model is writing, by call, so hanging up stops the model too.
   const activeReplies = new Map<string, Set<AbortController>>();
+  const idleAttempts = new Map<string, { epoch: string; state: CallIdleState }>();
 
   /**
    * A reply's signal: the browser leaving (the request's signal) or the call ending aborts it. A browser that left
@@ -2478,12 +2528,18 @@ export function conversationCallsRoutes(
         app,
         connections,
         signal: tracked.signal,
-        ...(onToken ? { onToken } : {}),
+        // Buffer idle replies so unchecked speakers or commands are never streamed into audio before filtering.
+        ...(onToken && !input.idlePlan ? { onToken } : {}),
       });
       // A call ended or left while the model wrote saves and runs nothing.
       const current = tracked.signal.aborted ? null : await calls.getSession(input.session.id);
+      const unchanged =
+        !input.idlePlan ||
+        ([...(await calls.listMessages(input.session.id))]
+          .reverse()
+          .find((message) => message.participantKind === "user")?.id ?? input.session.id) === input.idlePlan.epoch;
       const persisted =
-        current?.status === "active"
+        current?.status === "active" && unchanged && !tracked.signal.aborted
           ? await persistCallAssistantTurns({ app, chat: input.chat, session: input.session, calls, turns })
           : { assistantMessages: [], turns: [], session: current ?? input.session };
       return {
@@ -2864,6 +2920,7 @@ export function conversationCallsRoutes(
     }),
 
     route("POST", "/:id/end", async (_request, params) => {
+      idleAttempts.delete(params.id!);
       const session = await calls.getSession(params.id!);
       if (!session) return json({ error: "Call not found" }, 404);
       const chat = await chats.getById(session.chatId);
@@ -2968,19 +3025,50 @@ export function conversationCallsRoutes(
       const session = await calls.getSession(params.id!);
       if (!session) return json({ error: "Call not found" }, 404);
       if (session.status !== "active") return json({ error: "Call is not active" }, 400);
-      const input = conversationCallIdleSchema.parse((await readBody(request)) ?? {}) as {
-        quietMs: number;
-        debugMode: boolean;
-        musicPlayerEnabled?: boolean;
-        musicPlayerSource?: "spotify" | "youtube" | "custom";
-      };
+      const input = callIdleRequestSchema.parse((await readBody(request)) ?? {});
       const chat = await chats.getById(session.chatId);
       if (!chat) return json({ error: "Chat not found" }, 404);
-      const userText = [
-        `[Call silence check: The user has not spoken or typed for ${formatQuietDuration(input.quietMs)}.`,
-        "This is not a user message. If the user recently said they were going brb, away, busy, sleeping, or intentionally quiet, return an empty turns array and wait patiently.",
-        "Otherwise, generate at most one brief, gentle check-in asking if they are still there or all right.]",
-      ].join(" ");
+      const quietReply = () => json({ assistantMessages: [], turns: [], session });
+      const metadata = parseJsonRecord(chat.metadata);
+      const settings = readCallIdleSettings(metadata);
+      const history = await calls.listMessages(session.id);
+      const lastUser = [...history].reverse().find((message) => message.participantKind === "user");
+      const epoch = lastUser?.id ?? session.id;
+      const now = Date.now();
+      const lastActivity = Date.parse(lastUser?.createdAt ?? session.startedAt ?? session.createdAt);
+      const quietMs = Math.min(input.quietMs, now - lastActivity);
+      const departed = new Set(
+        history
+          .filter((message) => message.kind === "command" && getBracketCommandName(message.content) === "leave_call")
+          .map((message) => message.characterId),
+      );
+      // The browser knows which participants have joined; the server also excludes offline/departed/non-chat cards.
+      const eligibleIds = getAvailableCallCharacterIds(metadata, readCharacterIds(chat.characterIds)).filter(
+        (id) => !departed.has(id) && (!input.activeCharacterIds || input.activeCharacterIds.includes(id)),
+      );
+      const eligible = await resolveCallCharacters(characters, eligibleIds, { metadata });
+      const previous = idleAttempts.get(session.id);
+      const state = previous?.epoch === epoch ? previous.state : initialCallIdleState();
+      if (
+        activeReplies.has(session.id) ||
+        !isCallIdleKindDue(input.idleKind, settings, state, quietMs, now, eligible.length)
+      )
+        return quietReply();
+      const speakers = chooseCallIdleSpeakers(
+        input.idleKind,
+        eligible.map((character) => ({ id: character.id, name: character.name, weight: character.talkativeness })),
+      );
+      if (!speakers.length) return quietReply();
+      // Reserve before the model request starts, so multiple tabs cannot repeat an idle event. A new saved user line
+      // resets the epoch; close/end forgets its state, and the bounded map cannot grow forever.
+      idleAttempts.delete(session.id);
+      idleAttempts.set(session.id, { epoch, state: markCallIdleAttempt(state, input.idleKind, now) });
+      if (idleAttempts.size > 512) idleAttempts.delete(idleAttempts.keys().next().value!);
+      const idlePlan: IdlePlan = { kind: input.idleKind, speakers, epoch };
+      const userText =
+        input.idleKind === "nudge"
+          ? `[Call silence check: The user has not spoken or typed for ${formatQuietDuration(quietMs)}. This is not a user message. Only ${speakers[0]!.name} may gently check in once. Return no turns if the user wanted quiet.]`
+          : `[Call silence: The user has been quiet for ${formatQuietDuration(quietMs)}. This is not a user message. Let ${speakers.map((s) => s.name).join(" and ")} chat to each other briefly and naturally, in character, without expecting the user to participate. Return no turns if the user wanted quiet.]`;
       return answerCall(
         request,
         {
@@ -2988,6 +3076,7 @@ export function conversationCallsRoutes(
           session,
           userText,
           userInputKind: "system",
+          idlePlan,
           debugMode: input.debugMode,
           musicPlayerEnabled: input.musicPlayerEnabled,
           musicPlayerSource: input.musicPlayerSource,

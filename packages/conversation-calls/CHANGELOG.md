@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.10.0 — 2026-12-30
+
+- Configure idle check-ins per conversation: select a silence delay or disable them. One available character is chosen by talkativeness, with at most one check-in per stretch of silence and no hidden commands.
+- Optionally let two characters in a group call have a short in-character conversation while the user is quiet. A separate delay, cooldown and four-turn cap keep it from becoming endless chatter.
+
 ## 1.9.3 — 2026-12-30
 
 - Call backgrounds explicitly append people, characters, faces and text to the image generator’s undesired content while preserving the existing negative prompt. The text prompt is compiled once; only the final request draws an image.
