@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.8.0 — 2026-12-30
+
+- Animated avatar presence in a conversation’s Calls settings shows each character’s configured avatar during a call. Their lips follow their own voice; characters without a working model keep their existing picture or video clips. The option appears on Engines that support animated call avatars.
+
 ## 1.7.0 — 2026-12-30
 
 - Choose a call background in Chat settings → Agents → Calls. Use a picture from the background library or chat gallery, or a gallery video that loops without sound. The default keeps the existing call screen.

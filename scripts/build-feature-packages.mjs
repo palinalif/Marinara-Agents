@@ -254,6 +254,8 @@ const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
   "packages/client/src/components/chat/CallBackground.tsx",
   "packages/client/src/lib/call-background.ts",
+  "packages/client/src/lib/call-avatar-presence.ts",
+  "packages/client/src/lib/call-avatar-host.ts",
   "packages/client/src/lib/call-audio-session.ts",
   "packages/client/src/lib/call-mic-segmenter.ts",
   "packages/client/src/lib/call-reply-stream.ts",
@@ -825,7 +827,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.7.0",
+    version: "1.8.0",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -2077,6 +2079,7 @@ if (!customElements.get(${JSON.stringify(tag)})) customElements.define(${JSON.st
     } else if (feature.id === "conversation-calls") {
       const surface = resolve(prepared.buildRoot, "packages/client/src/components/chat/ConversationCallSurface.tsx");
       const callBackground = resolve(prepared.buildRoot, "packages/client/src/components/chat/CallBackground.tsx");
+      const callAvatarHost = resolve(prepared.buildRoot, "packages/client/src/lib/call-avatar-host.ts");
       const hooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-conversation-calls.ts");
       const ttsHooks = resolve(prepared.buildRoot, "packages/client/src/hooks/use-tts.ts");
       const select = resolve(prepared.buildRoot, "packages/client/src/components/ui/Select.tsx");
@@ -2090,6 +2093,7 @@ import { toast } from "sonner";
 import { Select } from ${JSON.stringify(select)};
 import { ConversationCallSurface } from ${JSON.stringify(surface)};
 import { CallBackgroundSettings } from ${JSON.stringify(callBackground)};
+import { getCallAvatarTile } from ${JSON.stringify(callAvatarHost)};
 import { useAcceptConversationCall, useConversationCallStatus, useDeclineConversationCall, useStartConversationCall } from ${JSON.stringify(hooks)};
 import { useTTSConfig, useUpdateTTSConfig } from ${JSON.stringify(ttsHooks)};
 window.addEventListener("marinara-capability-server-event", (event) => { if (event.detail?.packageId === "conversation-calls") void client.invalidateQueries({ queryKey: ["conversation-calls"] }); }); let expandedChatId = null; const listeners = new Set(); function setExpanded(chatId) { expandedChatId = chatId; for (const listener of listeners) listener(); } function useExpanded(chatId) { const [, redraw] = useState(0); useEffect(() => { const fn = () => redraw((v) => v + 1); listeners.add(fn); return () => listeners.delete(fn); }, []); return expandedChatId === chatId; }
@@ -2182,6 +2186,7 @@ function Settings({ props }) {
           <Select label="Call summary connection" aria-describedby={hintId + "summary"} value={summaryConnectionId} options={summaryConnectionOptions} onChange={(next) => updateMetadata({ conversationCallSummaryConnectionId: next || null })} className={callFieldClass} />
           <span id={hintId + "summary"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
         </div>
+        {getCallAvatarTile() ? <Toggle label="Animated avatar presence" description="Use the character’s configured animated avatar in the call. If the model is unavailable, show its normal picture or video clips." enabled={metadata.conversationCallAnimatedAvatars === true} onClick={() => updateMetadata({ conversationCallAnimatedAvatars: metadata.conversationCallAnimatedAvatars !== true })} /> : null}
         <CallBackgroundSettings chatId={props.chatId} selection={metadata.conversationCallBackground} onChange={(next) => updateMetadata({ conversationCallBackground: next })} />
         <Toggle label="Call audio pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
       </div>
@@ -2235,7 +2240,7 @@ function Root({ element }) {
       }
     }}>{start.isPending ? <Loader2 size="0.875rem" className="animate-spin" /> : active ? <PhoneIncoming size="0.875rem" /> : <Phone size="0.875rem" />}</button>;
   }
-  if (expanded && active) return <div className="absolute inset-0 z-40 flex min-h-0 bg-[var(--background)]"><ConversationCallSurface chatId={chatId} session={active} backgroundSelection={props.metadata?.conversationCallBackground} characterMap={props.characterMap || new Map()} chatCharIds={props.chatCharIds || []} personaInfo={props.personaInfo} onEnded={() => setExpanded(null)} embedded /></div>;
+  if (expanded && active) return <div className="absolute inset-0 z-40 flex min-h-0 bg-[var(--background)]"><ConversationCallSurface chatId={chatId} session={active} backgroundSelection={props.metadata?.conversationCallBackground} animatedAvatarEnabled={props.metadata?.conversationCallAnimatedAvatars === true && !!getCallAvatarTile()} characterMap={props.characterMap || new Map()} chatCharIds={props.chatCharIds || []} personaInfo={props.personaInfo} onEnded={() => setExpanded(null)} embedded /></div>;
   if (ringing && !active) return <div className="px-3 pb-2"><div className="flex w-full items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-3 shadow-xl"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400"><PhoneIncoming size="1rem" /></div><div className="min-w-0 flex-1 text-sm font-semibold">Incoming call</div><button type="button" className="mari-chrome-control h-9 w-9 p-0 text-[var(--destructive)]" onClick={() => void decline.mutateAsync(ringing.id)}><PhoneOff size="0.875rem" /></button><button type="button" className="mari-chrome-control h-9 w-9 p-0 text-emerald-400" onClick={async () => { await accept.mutateAsync(ringing.id); setExpanded(chatId); }}><Phone size="0.875rem" /></button></div></div>;
   return null;
 }

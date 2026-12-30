@@ -112,9 +112,12 @@ import { toggleReaction, USER_REACTOR } from "../../lib/reactions";
 import { api, ApiError, getApiErrorMessage } from "../../lib/api-client";
 
 import { CallBackgroundLayer, useSelectedCallBackground } from "./CallBackground";
+import { getCallAvatarTile } from "../../lib/call-avatar-host";
+import { resolveCallAvatarPresence, type CallAvatarStatus } from "../../lib/call-avatar-presence";
 
 interface ConversationCallSurfaceProps {
   backgroundSelection?: unknown;
+  animatedAvatarEnabled?: boolean;
   chatId: string;
   session: ConversationCallSession;
   characterMap: CharacterMap;
@@ -955,7 +958,10 @@ function ParticipantTile({
   cameraStream,
   density,
   hasBackground = false,
-  characterVideoEnabled,
+  chatId,
+  animatedAvatarEnabled,
+  listening,
+  characterVideoEnabled: configuredCharacterVideoEnabled,
   automaticVideoClipGenerationEnabled,
   videoPlayback,
   onVideoEmotionEnded,
@@ -966,6 +972,9 @@ function ParticipantTile({
   cameraStream?: MediaStream | null;
   density: ParticipantTileDensity;
   hasBackground?: boolean;
+  chatId: string;
+  animatedAvatarEnabled: boolean;
+  listening: boolean;
   characterVideoEnabled: boolean;
   automaticVideoClipGenerationEnabled: boolean;
   videoPlayback?: CharacterVideoPlaybackState;
@@ -976,6 +985,19 @@ function ParticipantTile({
   const requestedGenerationRef = useRef(false);
   const densityClasses = PARTICIPANT_TILE_CLASSES[density];
   const characterId = participant.kind === "character" ? participant.characterId : null;
+  const HostAvatar = animatedAvatarEnabled && characterId ? getCallAvatarTile() : null;
+  const [avatarStatus, setAvatarStatus] = useState<CallAvatarStatus>("loading");
+  useEffect(() => {
+    if (!animatedAvatarEnabled) setAvatarStatus("loading");
+  }, [animatedAvatarEnabled]);
+  const presence = resolveCallAvatarPresence(
+    animatedAvatarEnabled,
+    !!HostAvatar,
+    avatarStatus,
+    configuredCharacterVideoEnabled,
+  );
+  const avatarReady = presence === "avatar";
+  const characterVideoEnabled = presence === "video";
   const { data: characterVideoManifest } = useConversationCallCharacterVideos(
     characterId,
     characterVideoEnabled && Boolean(characterId),
@@ -1092,7 +1114,7 @@ function ParticipantTile({
           : undefined
       }
     >
-      {cameraStream ? (
+      {avatarReady ? null : cameraStream ? (
         <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-cover" />
       ) : characterVideoUrl ? (
         <>
@@ -1167,6 +1189,15 @@ function ParticipantTile({
           fallbackClassName={densityClasses.fallback}
         />
       )}
+      {HostAvatar && characterId ? (
+        <HostAvatar
+          chatId={chatId}
+          characterId={characterId}
+          name={participant.name}
+          listening={listening}
+          onStatusChange={setAvatarStatus}
+        />
+      ) : null}
       {characterVideoEnabled && participant.kind === "character" && characterVideoManifest?.generating && (
         <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[var(--marinara-chat-chrome-panel-bg)] px-2 py-1 text-[0.6rem] font-medium text-[var(--marinara-chat-chrome-panel-muted)] shadow ring-1 ring-[var(--marinara-chat-chrome-panel-border)]">
           <Loader2 size="0.65rem" className="animate-spin" />
@@ -1179,6 +1210,7 @@ function ParticipantTile({
           densityClasses.name,
         )}
         style={{
+          ...(avatarReady ? { zIndex: 15 } : {}),
           bottom:
             density === "large"
               ? "0.75rem"
@@ -1220,6 +1252,7 @@ export function ConversationCallSurface({
   chatId,
   session,
   backgroundSelection,
+  animatedAvatarEnabled = false,
   characterMap,
   chatCharIds,
   personaInfo,
@@ -1434,7 +1467,13 @@ export function ConversationCallSurface({
     [visibleParticipants],
   );
   useEffect(() => {
-    if (!characterVideoEnabled || automaticVideoClipGenerationEnabled || visibleCharacterIds.length === 0) return;
+    if (
+      animatedAvatarEnabled ||
+      !characterVideoEnabled ||
+      automaticVideoClipGenerationEnabled ||
+      visibleCharacterIds.length === 0
+    )
+      return;
     const allReadinessKnown = visibleCharacterIds.every((characterId) =>
       Object.prototype.hasOwnProperty.call(characterVideoReadyById, characterId),
     );
@@ -1442,6 +1481,7 @@ export function ConversationCallSurface({
     if (visibleCharacterIds.some((characterId) => characterVideoReadyById[characterId])) return;
     showMissingVideoClipsToast();
   }, [
+    animatedAvatarEnabled,
     automaticVideoClipGenerationEnabled,
     characterVideoEnabled,
     characterVideoReadyById,
@@ -2059,6 +2099,7 @@ export function ConversationCallSurface({
         const requests = chunks.map((chunk, chunkIndex) => ({
           text: chunk.audioText.trim(),
           speaker: turn.speakerName,
+          characterId: participant?.characterId ?? turn.characterId ?? undefined,
           tone: tone || undefined,
           voice,
           activeId: participant?.id ?? null,
@@ -2111,6 +2152,8 @@ export function ConversationCallSurface({
           if (video && video.voiceKey !== speech.voiceKey) endVideo();
           await ttsService.speakSequence(speech.requests, participantId ?? `${session.id}:${step.turnKey}`, {
             signal: controller.signal,
+            chatId,
+            playbackScope: "call",
             allowBackgroundPlayback: true,
             progressive: ttsConfig?.progressivePlayback,
             volume: characterVoicePlaybackVolume,
@@ -2205,6 +2248,7 @@ export function ConversationCallSurface({
       }
     },
     [
+      chatId,
       characterVideoEnabled,
       characterVoicePlaybackVolume,
       characterVoicesMuted,
@@ -3248,6 +3292,9 @@ export function ConversationCallSurface({
                 cameraStream={participant.kind === "user" ? cameraStream : null}
                 density={participantGridLayout.density}
                 hasBackground={!!background}
+                chatId={chatId}
+                animatedAvatarEnabled={animatedAvatarEnabled}
+                listening={userSpeaking || (speakingId !== null && speakingId !== participant.id)}
                 characterVideoEnabled={characterVideoEnabled}
                 automaticVideoClipGenerationEnabled={automaticVideoClipGenerationEnabled}
                 videoPlayback={characterVideoPlayback[participant.id]}

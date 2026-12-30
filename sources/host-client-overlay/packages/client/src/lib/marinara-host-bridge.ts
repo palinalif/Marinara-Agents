@@ -36,6 +36,7 @@ interface MarinaraHostNamespace {
   modules?: Record<string, unknown>;
   queryClient?: unknown;
   components?: {
+    CallAvatarTile?: unknown;
     Modal?: unknown;
     Switch?: unknown;
     Checkbox?: unknown;
