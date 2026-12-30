@@ -7,6 +7,7 @@ import {
   buildCallBackgroundAssets,
   buildCharacterBackgroundPrompt,
   parseCallBackgroundSelection,
+  prepareCallBackgroundDraw,
   resolveCallBackground,
   type CallBackgroundAsset,
   type CallBackgroundKind,
@@ -89,16 +90,25 @@ export function CallBackgroundSettings({
       const cards = await Promise.all(ids.map((id) => api.get<unknown>(`/characters/${encodeURIComponent(id)}`)));
       const prompt = buildCharacterBackgroundPrompt(cards);
       if (!prompt) throw new Error("No character card was available for the background.");
-      // Reuse the Engine's background prompt and image connection. Nothing is sent as a chat message.
-      return await api.post<{ id: string; url: string }>(
-        `/gallery/${encodeURIComponent(targetChatId)}/generate-image`,
-        {
-          kind: "background",
-          title: "Call background",
-          shape: "wide",
-          prompt,
-        },
-      );
+      // Compile once with the text model and the existing image defaults, without drawing yet. Then preserve the
+      // rewritten environment prompt and existing undesired content while appending required no-person tags.
+      const path = `/gallery/${encodeURIComponent(targetChatId)}/generate-image`;
+      const base = {
+        kind: "picture",
+        title: "Call background",
+        shape: "wide",
+        characterIds: [],
+        includePersona: false,
+      };
+      const preview = await api.post<unknown>(path, { ...base, writePrompt: true, previewOnly: true, prompt });
+      const draw = prepareCallBackgroundDraw(preview);
+      // Only this request draws. It reuses the reviewed prompt and never asks the writer to add any characters.
+      return await api.post<{ id: string; url: string }>(path, {
+        ...base,
+        ...draw,
+        writePrompt: false,
+        characterPromptsOverride: [],
+      });
     },
     onSuccess: (image, { targetChatId, previous }) => {
       queryClient.setQueryData<unknown[]>(galleryKey(targetChatId), (current) => [
@@ -180,7 +190,8 @@ export function CallBackgroundSettings({
         {generate.isPending ? "Generating background…" : "Generate from character card"}
       </button>
       <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
-        Draws one background using your image generation connection, then saves it to this chat’s gallery.
+        The prompt model writes scenery from the card, then your image connection draws it and saves it to this chat’s
+        gallery.
       </span>
     </div>
   );

@@ -236,6 +236,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.7.1",
+          "date": "2026-12-30",
+          "notes": "- Generate backgrounds through the Conversation gallery picture route. The configured Prompt model distills the character card into scene-only imagery, then the image connection draws the rewritten prompt once. No characters or persona are selected.\n- Enforce an empty scene by appending people, faces and text tags to the existing undesired content, without discarding the configured negative prompt.",
+          "highlight": false
+        },
+        {
           "version": "1.7.0",
           "date": "2026-12-30",
           "notes": "- Choose a call background in Chat settings → Agents → Calls. Use a picture from the background library or chat gallery, or a gallery video that loops without sound. The default keeps the existing call screen.\n- Generate a background inspired by the conversation’s character cards and save it in the chat gallery. This starts image generation only when you press the button.",
@@ -347,12 +353,6 @@
           "version": "1.1.6",
           "date": "2026-10-20",
           "notes": "- Opening a call no longer changes the volume of, or mutes, a reply Marinara is reading aloud in another chat. The call's voice volume and mute apply only to the call's own voices.\n- A call in a chat that uses the Local Model now answers through Marinara's Local Model, as the chat does. Before, it stayed silent and showed no error.",
-          "highlight": false
-        },
-        {
-          "version": "1.1.5",
-          "date": "2026-10-20",
-          "notes": "- Calls now uses Marinara Engine's own settings, dialogs, voice playback, Local Model, Local Whisper, haptics, Spotify and chat saving instead of carrying copies of them. It no longer resets your Engine settings, starts a second Local Model, or overwrites chat changes saved while a call runs. The download is smaller. It needs a Marinara Engine release after 2.5.0. On 2.5.0 and older, the version you already have keeps working. (#1478, #1487)\n- During a call, the connection switcher and the sticker and emoji settings change the call's chat, not another chat.",
           "highlight": false
         }
       ]

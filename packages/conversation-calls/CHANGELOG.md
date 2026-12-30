@@ -1,5 +1,10 @@
 # Calls release notes
 
+## 1.7.1 — 2026-12-30
+
+- Generate backgrounds through the Conversation gallery picture route. The configured Prompt model distills the character card into scene-only imagery, then the image connection draws the rewritten prompt once. No characters or persona are selected.
+- Enforce an empty scene by appending people, faces and text tags to the existing undesired content, without discarding the configured negative prompt.
+
 ## 1.7.0 — 2026-12-30
 
 - Choose a call background in Chat settings → Agents → Calls. Use a picture from the background library or chat gallery, or a gallery video that loops without sound. The default keeps the existing call screen.
