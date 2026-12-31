@@ -149,3 +149,20 @@ export function prepareCallBackgroundDraw(preview: unknown) {
     negativePromptOverride: [negative, required.join(", ")].filter(Boolean).join(", "),
   };
 }
+
+export type CallBackgroundVideoSource = { kind: "image" | "gallery-image"; id: string };
+
+/** Only a still from the validated picker can be sent for animation; never send a URL. */
+export function callBackgroundVideoSource(asset: CallBackgroundAsset | null): CallBackgroundVideoSource | null {
+  if (!asset || asset.kind === "video") return null;
+  if (asset.kind === "image" && !/^(user:|game:).+/u.test(asset.id)) return null;
+  return { kind: asset.kind, id: asset.id };
+}
+
+/** The video must be a new local gallery video for the same conversation. */
+export function resolveGeneratedCallBackgroundVideo(chatId: string, value: unknown): CallBackgroundSelection | null {
+  const row = record(value);
+  if (!row || row.chatId !== chatId) return null;
+  const asset = buildCallBackgroundAssets(chatId, [], [], [row])[0];
+  return asset ? { kind: asset.kind, id: asset.id } : null;
+}

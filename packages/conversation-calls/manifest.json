@@ -10,7 +10,7 @@
   },
   "id": "conversation-calls",
   "name": "Calls",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Adds live audio and video calls with Conversation characters. Add as both a command and an agent in Chat settings → Agents → Commands/Calls for Conversation mode.",
   "engine": {
     "min": "2.5.3",
@@ -45,8 +45,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "c0eafd7518eee892fb562857a56fbe4addb14198c45ca30acebc5621c5bb2dd0",
-      "bytes": 197876
+      "sha256": "05b9b71b5638365eabcd1b930b3be49494ab838ff8c871dc7981279e8a4949ba",
+      "bytes": 199750
     }
   ],
   "permissions": [

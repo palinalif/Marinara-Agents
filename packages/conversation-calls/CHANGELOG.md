@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.11.0 — 2026-12-31
+
+- Animate a selected call background with the chat’s configured image-to-video connection. The saved clip loops silently in the call and stays in the chat gallery; it does not post a chat message. Requires the Engine call background video route.
+
 ## 1.10.0 — 2026-12-30
 
 - Configure idle check-ins per conversation: select a silence delay or disable them. One available character is chosen by talkativeness, with at most one check-in per stretch of silence and no hidden commands.
