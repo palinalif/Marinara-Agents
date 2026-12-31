@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.7.3 — 2026-12-31
+
+- Animate a selected call background with the chat’s configured image-to-video connection. The resulting clip stays in the chat gallery and loops silently in the call; the original still is unchanged. Requires an Engine with the call background video route.
+
 ## 1.7.1 — 2026-12-30
 
 - Generate backgrounds through the Conversation gallery picture route. The configured Prompt model distills the character card into scene-only imagery, then the image connection draws the rewritten prompt once. No characters or persona are selected.

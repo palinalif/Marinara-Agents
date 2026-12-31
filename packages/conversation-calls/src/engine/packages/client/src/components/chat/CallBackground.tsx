@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import {
   buildCallBackgroundAssets,
   buildCharacterBackgroundPrompt,
+  callBackgroundVideoSource,
+  resolveGeneratedCallBackgroundVideo,
+  type CallBackgroundVideoSource,
   parseCallBackgroundSelection,
   prepareCallBackgroundDraw,
   resolveCallBackground,
@@ -67,6 +70,15 @@ export function CallBackgroundSettings({
   const { assets, pending, failed, refresh } = useCallBackgroundAssets(chatId, "all");
   const selected = resolveCallBackground(selection, assets);
   const value = selectionKey(selection);
+  const videoSource = callBackgroundVideoSource(selected);
+  const videoStatus = useQuery({
+    queryKey: ["call-background-video", chatId],
+    queryFn: () =>
+      api.get<{ configured: boolean; reason?: string }>(`/gallery/call-background-video/${encodeURIComponent(chatId)}`),
+    enabled: !!chatId && !!videoSource,
+    retry: false,
+    staleTime: 10_000,
+  });
   const mounted = useRef(false);
   const latest = useRef({ chatId, value, onChange });
   useEffect(() => {
@@ -125,6 +137,36 @@ export function CallBackgroundSettings({
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not generate the call background."),
   });
+  const animate = useMutation({
+    mutationFn: async ({
+      targetChatId,
+      source,
+    }: {
+      targetChatId: string;
+      previous: string;
+      source: CallBackgroundVideoSource;
+    }) => {
+      const result = await api.post<{ video: { id: string; chatId: string; url: string } }>(
+        `/gallery/call-background-video/${encodeURIComponent(targetChatId)}`,
+        { source },
+      );
+      const selection = resolveGeneratedCallBackgroundVideo(targetChatId, result.video);
+      if (!selection) throw new Error("The video connection returned no usable background.");
+      return { video: result.video, selection };
+    },
+    onSuccess: ({ video, selection }, { targetChatId, previous }) => {
+      queryClient.setQueryData<{ videos: unknown[] }>(videoKey(targetChatId), (current) => ({
+        ...current,
+        videos: [...(current?.videos ?? []).filter((row) => (row as { id?: string } | null)?.id !== video.id), video],
+      }));
+      void queryClient.invalidateQueries({ queryKey: videoKey(targetChatId) });
+      if (mounted.current && latest.current.chatId === targetChatId && latest.current.value === previous) {
+        latest.current.onChange(selection);
+      }
+      toast.success("Animated background saved to the chat gallery.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not animate the call background."),
+  });
   const options = [
     { value: "", label: "Default" },
     ...(value && !selected
@@ -157,7 +199,10 @@ export function CallBackgroundSettings({
         label="Call background"
         value={value}
         options={options}
-        onOpen={refresh}
+        onOpen={() => {
+          refresh();
+          if (videoSource) void videoStatus.refetch();
+        }}
         onChange={(next) => onChange(next ? parseCallBackgroundSelection(JSON.parse(next)) : null)}
         className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs"
       />
@@ -183,7 +228,7 @@ export function CallBackgroundSettings({
       ) : null}
       <button
         type="button"
-        disabled={!chatId || generate.isPending}
+        disabled={!chatId || generate.isPending || animate.isPending}
         className="mari-chrome-control w-full rounded-lg px-2.5 py-2 text-xs disabled:opacity-50"
         onClick={() => generate.mutate({ targetChatId: chatId, previous: value })}
       >
@@ -193,6 +238,33 @@ export function CallBackgroundSettings({
         The prompt model writes scenery from the card, then your image connection draws it and saves it to this chat’s
         gallery.
       </span>
+      {videoSource || animate.isPending ? (
+        <>
+          <button
+            type="button"
+            disabled={
+              !chatId ||
+              !videoSource ||
+              generate.isPending ||
+              animate.isPending ||
+              videoStatus.data?.configured !== true
+            }
+            className="mari-chrome-control w-full rounded-lg px-2.5 py-2 text-xs disabled:opacity-50"
+            onClick={() => {
+              if (videoSource) animate.mutate({ targetChatId: chatId, previous: value, source: videoSource });
+            }}
+          >
+            {animate.isPending ? "Animating background…" : "Animate background"}
+          </button>
+          <span className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">
+            {videoStatus.isError
+              ? "Background animation needs an Engine with call background video support."
+              : videoStatus.data?.configured === false
+                ? (videoStatus.data.reason ?? "Choose an image-to-video connection in Chat settings.")
+                : "Uses your video connection to create a silent looping backdrop, without sending a chat message."}
+          </span>
+        </>
+      ) : null}
     </div>
   );
 }

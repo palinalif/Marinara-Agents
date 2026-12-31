@@ -236,6 +236,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.7.3",
+          "date": "2026-12-31",
+          "notes": "- Animate a selected call background with the chat’s configured image-to-video connection. The resulting clip stays in the chat gallery and loops silently in the call; the original still is unchanged. Requires an Engine with the call background video route.",
+          "highlight": false
+        },
+        {
           "version": "1.7.1",
           "date": "2026-12-30",
           "notes": "- Generate backgrounds through the Conversation gallery picture route. The configured Prompt model distills the character card into scene-only imagery, then the image connection draws the rewritten prompt once. No characters or persona are selected.\n- Enforce an empty scene by appending people, faces and text tags to the existing undesired content, without discarding the configured negative prompt.",
@@ -347,12 +353,6 @@
           "version": "1.1.7",
           "date": "2026-10-20",
           "notes": "- When a character changes their status or activity during a call, the change now goes on their character card, as it does after a chat reply, so it shows in every chat and lasts for the time they gave. Before, the call changed only this chat's copy of their schedule, and the change was soon lost. (#1498)",
-          "highlight": false
-        },
-        {
-          "version": "1.1.6",
-          "date": "2026-10-20",
-          "notes": "- Opening a call no longer changes the volume of, or mutes, a reply Marinara is reading aloud in another chat. The call's voice volume and mute apply only to the call's own voices.\n- A call in a chat that uses the Local Model now answers through Marinara's Local Model, as the chat does. Before, it stayed silent and showed no error.",
           "highlight": false
         }
       ]
