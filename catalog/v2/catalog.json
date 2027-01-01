@@ -377,7 +377,7 @@
         },
         "id": "conversation-calls",
         "name": "Calls",
-        "version": "1.11.0",
+        "version": "1.11.1",
         "description": "Adds live audio and video calls with Conversation characters. Add as both a command and an agent in Chat settings → Agents → Commands/Calls for Conversation mode.",
         "engine": {
           "min": "2.5.3",
@@ -435,8 +435,8 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/conversation-calls.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.11.0.zip",
-        "sha256": "9bf73edc429adceaa56f1a03c8092a15c845b7d338041a221657d6ac849902c2",
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/conversation-calls-1.11.1.zip",
+        "sha256": "3d053dea842cb1d48ba675ed5e1d51d6b760309bd869be786897753e0556d627",
         "bytes": 602710
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#conversation-calls"
@@ -2957,7 +2957,7 @@
         },
         "id": "long-term-memory",
         "name": "Long-Term Memory",
-        "version": "1.8.8",
+        "version": "1.8.18",
         "description": "Remembers important things from your chats, characters, and lorebooks, and brings them back when they matter. Enable it per chat from Chat settings → Agents → Long-Term Memory. In Roleplay and Game, you can also add it from Chat settings → Agents → Misc agents.",
         "engine": {
           "min": "2.5.3",
@@ -3025,18 +3025,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "7928d1463688c43aabda019fe6bc89023ec003b79d66321afef56f5663019748",
-            "bytes": 620859
+            "sha256": "23d51c9bfbf35a22ff73338da99345d2fc2aac23c3ed507ece894db08adbb963",
+            "bytes": 645988
           },
           {
             "path": "phone-server.js",
-            "sha256": "16aa14a89d1a67eecd68354c0f89be3e9ebb75d5258dd819cf15616fa49e5616",
-            "bytes": 1087072
+            "sha256": "de10f4d3d2c1b6e06ee98b7386f5edac40cd87bd134b02ce28314ffcb69b100a",
+            "bytes": 1113077
           },
           {
             "path": "client.js",
-            "sha256": "87cc3046bbb1d3cc895b637799b9f1fdeb6a25d8f2ff67c80f9a34426af0ccc0",
-            "bytes": 1229409
+            "sha256": "5f88d31f19479f5edd3efeebc62a2d1f358cc2b1ef92c5c6912d452f43daf9cb",
+            "bytes": 1409644
           },
           {
             "path": "assets/onboarding/activity-log-small.webp",
@@ -3195,9 +3195,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/long-term-memory.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.8.8.zip",
-        "sha256": "97546284ed5afad5737105a6fad85bcf9a91cdc0ceaa69e3b6604199c7a0fe7e",
-        "bytes": 4824929
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/long-term-memory-1.8.18.zip",
+        "sha256": "f30ec2848a0c33d785cac7984fdb10765ab5e7c3c573657566ad16a96e59c3ed",
+        "bytes": 5056299
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents#long-term-memory"
     },
@@ -3629,7 +3629,7 @@
         },
         "id": "otome-forge",
         "name": "Otome Hearth",
-        "version": "0.97.0",
+        "version": "0.98.0",
         "description": "An otome game in its own Home tab, made from your own characters: love interests who remember what you chose, their messages to you, dates and mini-games, and wishes for outfits and memories paid for only with Starlight you earn. Install it, restart Marinara Engine when prompted, then open Home → Otome Hearth.",
         "engine": {
           "min": "2.5.1",
@@ -3688,18 +3688,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "8149de70b1af44109610cbf1bb4a6d4c91c471cba3af71e5c35c030146d7d8ea",
-            "bytes": 1089293
+            "sha256": "41f84c62ce6dd60fb06d6a2e205c13ec54d709b98ce7b8798a05494ae4e7ca40",
+            "bytes": 1105214
           },
           {
             "path": "phone-server.js",
-            "sha256": "73ea95cee93a58347aa77f1932a89f9e81e31c1a7f0e99f48291c77121888e3c",
-            "bytes": 1574499
+            "sha256": "05331f3559a1bb0b88f318a43f03fc7943dd5a2fd1e0697971b8496dc1b05197",
+            "bytes": 1591108
           },
           {
             "path": "client.js",
-            "sha256": "ee3b7e200600ef81335a182e5f18b8f26ab6847c568b2d400b126fb95f6f3cb4",
-            "bytes": 1874527
+            "sha256": "d5845f0cbbc807aace6cd4922de470ca6c733ac8ae4717f4eab9123a4f377875",
+            "bytes": 1895529
           },
           {
             "path": "otome-hearth-icon.png",
@@ -3828,9 +3828,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/otome-forge.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.97.0.zip",
-        "sha256": "a74e824f684a40e773cf0b0984494aa1f78624edb1180d89f7cd86cd3305c559",
-        "bytes": 5610865
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/otome-forge-0.98.0.zip",
+        "sha256": "d0f977c16e6b214146f48f64df4ff3dd615be370c48e7813e0f969e70c52607a",
+        "bytes": 5664397
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md"
     },
@@ -4908,7 +4908,7 @@
         },
         "id": "slurp2",
         "name": "Slurp",
-        "version": "0.7.5",
+        "version": "0.7.10",
         "description": "A private social app for your characters. Turn characters and personas into creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience. Install it, restart Marinara Engine when prompted, then open Home → Slurp.",
         "localizations": {
           "de": {
@@ -4977,13 +4977,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "00fb13153bf36c79e714fef26e31cb7094d99ca9980b8599deec7619e5f1a7d7",
-            "bytes": 2178922
+            "sha256": "6f866886214f42d881cf76b90d2ff9cce6973b8a84b1c55b98059040fc6dd03b",
+            "bytes": 2181272
           },
           {
             "path": "client.js",
-            "sha256": "6c2ee1cec8e390639d48d2bf6c637234a07740870fdc28ce386385389ee1782c",
-            "bytes": 3069309
+            "sha256": "623cb699466585e2070934c9881c3708f78b7bf9aeabe605f374affc0721a68b",
+            "bytes": 3070062
           },
           {
             "path": "slurp2-logo.png",
@@ -5041,9 +5041,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/slurp2.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.7.5.zip",
-        "sha256": "2c3df45bb2a6aed543095b62af90c3b94cbbc1058a6255703ef729a80150b61d",
-        "bytes": 6329436
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/slurp2-0.7.10.zip",
+        "sha256": "252024ea9c898b7b54a9807ffae74720dec8ae872ddfa9c698958764b05b1150",
+        "bytes": 6332540
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md"
     },
@@ -5060,7 +5060,7 @@
         },
         "id": "story-writer",
         "name": "Story Writer",
-        "version": "0.10.3",
+        "version": "0.10.4",
         "description": "A co-writing book. Pick a connection, your characters, personas and lorebooks, describe the story, and the model writes it chapter by chapter while you guide it with an author's note and edit anything on the page. Install it, restart Marinara Engine when prompted, then open Home → Story Writer.",
         "engine": {
           "min": "2.5.1",
@@ -5113,8 +5113,8 @@
           },
           {
             "path": "client.js",
-            "sha256": "8028a765330ea8b2a22758507c82255b8fdb1f76fc8bc922633a0a41c9369fb2",
-            "bytes": 277921
+            "sha256": "2af60ccfc8961fc3c0abfee830b762afd53f7c3540ddfe3b0928402bc9510df8",
+            "bytes": 277918
           },
           {
             "path": "story-writer-icon.png",
@@ -5152,9 +5152,9 @@
       "category": "misc",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/story-writer.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.3.zip",
-        "sha256": "5cc72a6f00ff1d1011b6f727179a1da6a77e293c292869f9532be0879dfc4396",
-        "bytes": 724426
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/story-writer-0.10.4.zip",
+        "sha256": "040c52a61edcc6fea4978fa90079a7bf050ef7acb1495e3242b73dbf69a782ff",
+        "bytes": 724423
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/story-writer/README.md"
     },

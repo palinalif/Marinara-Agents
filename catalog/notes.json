@@ -236,6 +236,12 @@
     "conversation-calls": {
       "versions": [
         {
+          "version": "1.11.1",
+          "date": "2027-01-01",
+          "notes": "- Personal rolling build: keep the avatar, background and idle features while updating the Engine and Agents from upstream staging.",
+          "highlight": false
+        },
+        {
           "version": "1.11.0",
           "date": "2026-12-31",
           "notes": "- Animate a selected call background with the chat’s configured image-to-video connection. The saved clip loops silently in the call and stays in the chat gallery; it does not post a chat message. Requires the Engine call background video route.",
@@ -348,12 +354,6 @@
           "date": "2026-12-15",
           "notes": "- Nothing changes in calls. Calls' code was tidied: a helper that reads stored settings has a new name, and one comment lost its divider lines. (#2836)",
           "highlight": false
-        },
-        {
-          "version": "1.2.0",
-          "date": "2026-12-14",
-          "notes": "- Added: **Call model** and **Call reasoning** in the chat's Calls settings, so calls can use a faster model and think less. Both start as the same as the chat. A deleted Call model falls back to the chat's. (#2798)\n- Changed: calls follow the chat's reasoning setting, as its replies do. If calls now answer more slowly, set **Call reasoning** to Off or Low. (#2798)\n- Characters start speaking while the reply is still being written, one sentence at a time, with the next sentence prepared while one plays. Interrupting or hanging up stops the reply, and an ended call saves nothing more. (#2798)\n- Call speech is cleaned the way **Speak** cleans a message, with your TTS settings, so calls stop reading Markdown, links and code aloud. Needs capability API 1.858; older Engines keep the call's own cleanup. (#2798)",
-          "highlight": true
         }
       ]
     },
@@ -700,6 +700,66 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.18",
+          "date": "2027-01-01",
+          "notes": "- Memories opens faster when you have many chats and source notes. Since 1.8.12 it collected every name in your source notes each time you opened the page or saved a memory, and the whole Engine waited for that.\n- Opening a character or relationship memory no longer holds up the Engine for as long.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.17",
+          "date": "2027-01-01",
+          "notes": "- Activity: a reply's headings count memories, as its title does. A memory with several parts is listed once, with its parts under it.\n- If the text of a deleted memory could not be removed from the activity log, this is now tried again after a restart too, and Activity tells you until it worked.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.16",
+          "date": "2027-01-01",
+          "notes": "- Memory settings has a new layout with the same settings. One you changed shows what it was, with Undo.\n- Memory settings: \"Try these settings\" shows which memories a message brings up with your changes before you save them. It saves no settings and records no reply.\n- Activity: \"Try again with current settings\" opens a past reply in Memory settings.\n- Memory settings: the four matching sliders are always visible, and you can adjust any style directly.\n- Memory settings: \"Reset to defaults\" shows what it will change first and keeps your own prompt templates.\n- Memory settings: \"Saved\" shows only when everything was saved. If only part of it was, the page says which part.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.15",
+          "date": "2027-01-01",
+          "notes": "- Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.\n- Activity: a reply shows which memories it used, and which were left out and why.\n- Activity: see and copy the memory text the AI was sent with a reply. \"Record recall explanations\" now keeps a copy of that text in the activity log.\n- Activity: retry a failed background import, and hide a problem you have dealt with. A failure is marked fixed once later background imports have read everything it failed on.\n- Deleting a memory for good also removes its text from the activity log.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.14",
+          "date": "2027-01-01",
+          "notes": "- \"Review queue\" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.\n- Review: each source has a Results button that shows what the AI kept, left out and found already saved.\n- Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled \"Low confidence\".\n- Review: \"Add selected\" adds the suggestions that are ready and leaves out those that still need you to choose a text.\n- Review: discarding waiting suggestions and clearing rejected ones ask you right where you pressed.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.13",
+          "date": "2027-01-01",
+          "notes": "- Memories: a memory's keywords are in one compact box you type in. The ones you added come first and have a pencil. After ten, \"more\" shows the rest.\n- Memories: linked memories are short rows with the link type and the kind of memory. After five, \"Show all\" shows the rest.\n- \"Link a memory\" opens a picker that lists memories with words in common first. You can search, choose a type, sort, include other places, and link several at once.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.12",
+          "date": "2026-12-31",
+          "notes": "- \"Memory vault\" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.\n- Memories: \"Memory info\" holds importance, story date, keywords, links, origin and history.\n- Memories: archived memories are in one closed group at the end of the list, each with a Restore button.\n- Memories: saving no longer silently overwrites a change made to the same memory elsewhere. Your edits stay, and you are told which newer text the next save would replace.\n- Memories: archiving more than 100 at once works.\n- Memories: people who exist only in the story show by name in the list.\n- A backup leaves out a damaged memory and says so. Before a restore you see the backup's date and everything it replaces.\n- Timeline opens large enough to read.\n- Tidy with AI and Find story dates: \"Check the next batch\" appears once no suggestion is ticked or kept. One button clears all.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.11",
+          "date": "2026-12-31",
+          "notes": "- Sources: search and Filters sit in one row above the list, and the row you open has a light tint with a thin outline.\n- Search boxes, pop-up windows, tick boxes and spinners are Marinara's own, so they look and act as in the rest of the app. Escape clears a search box.\n- With a mouse in a wide window, buttons and fields are smaller, so more fits. Touch screens and narrow windows keep the larger ones.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.10",
+          "date": "2026-12-31",
+          "notes": "- Fixed: keywords the AI had generated were labelled as added by you. Those the change history proves are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them. Other keywords keep their label, and skipped words still do not apply to them.",
+          "highlight": false
+        },
+        {
+          "version": "1.8.9",
+          "date": "2026-12-31",
+          "notes": "- Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.\n- Fixed: when a restore or \"Delete all data\" failed near the end, your memories were not put back.\n- Fixed: a memory you had deleted could come back, or a later edit could be lost, after a save that was cut short, such as on a full disk.\n- Fixed: one damaged memory file no longer empties the memory list.\n- Fixed: a backup from a newer version is no longer refused because of a setting this version does not have.\n- Fixed: extracting a source could fail when it found a relationship between two people.\n- Fixed: the search index is updated in the background again after you change a memory. This had failed since 1.8.0.\n- Deleting a memory for good also removes its text from the change history.",
+          "highlight": false
+        },
+        {
           "version": "1.8.8",
           "date": "2026-12-30",
           "notes": "- Tidy with AI, Link memories and People read each memory to its end. Before, they read its first 600 characters, or 200 for a person, so they could miss what a long memory says. These checks send more text to your model now. (#3145)\n- When a chat import names people you already have memories of, the model sees everything saved about them instead of 6,000 characters in all, so it repeats fewer details. (#3145)\n- If something does not fit your model, the longest memories get shorter first. The instructions and the text being imported stay whole. (#3145)",
@@ -758,66 +818,6 @@
           "date": "2026-12-17",
           "notes": "- Long-Term Memory now needs the first Marinara Engine release after 2.5.3. Engine 2.5.3 and older keep the Long-Term Memory they have.\n- The last dropdowns that were still the browser's own are now the Engine's: Memories from this chat, Read from and Recall style in a chat's Long-Term Memory panel, the identity choice and Importance in Review, Mode and Branch in Sources, and Order on the Vault's Timeline. When Story date cannot be picked yet, or an identity is already chosen for another name, its line in the list says why.\n- The switches in Memory Settings and Activity, and every tab row (Memory Settings, the model guide, the workspace panes on a narrow window, Sources and its status filters, and the place lists), now use the Engine's own switch and tabs.\n- Requests now go through the Engine's own connection, so they carry the Engine's admin access the same way its own pages do.",
           "highlight": true
-        },
-        {
-          "version": "1.6.34",
-          "date": "2026-12-16",
-          "notes": "- After you press \"Clear linked memory\" in a memory's Linked memories, keyboard focus now stays in the \"Search for a memory to link\" box, so you can pick another memory. It used to move on to \"Record info\".",
-          "highlight": false
-        },
-        {
-          "version": "1.6.33",
-          "date": "2026-12-16",
-          "notes": "- Removing the last person from a memory's people now moves keyboard focus to the \"Choose a character or persona\" search box that takes its place, instead of skipping past it to \"Add new memory section\".\n- Clicking from an open place list into another field, such as Search memories, now keeps focus in that field, so what you type next is no longer lost.\n- After you merge the last duplicate person in Review, focus now always moves to the review queue. On a slow device it could drop to the page and stay there.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.32",
-          "date": "2026-12-16",
-          "notes": "- Most dropdowns in Long-Term Memory are now Marinara Engine's own: in Memory Settings, in the Vault's Filters, memory editor and Edit selected, in Review's link target choice, and in Manage source in Sources. They open the Engine's list, or a sheet on a phone, with a search box for long lists. What each one sets is unchanged.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.31",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes for users. Long-Term Memory drops code nothing used and two dates from its comments, and reads stored settings with the shared helper kit instead of its own copy.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.30",
-          "date": "2026-12-16",
-          "notes": "- Nothing changes for users. Long-Term Memory's server now makes its ids with the web's standard crypto function instead of Node's own, a step toward running without Node.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.29",
-          "date": "2026-12-15",
-          "notes": "- On a remote browser signed in with admin access, Long-Term Memory no longer fails to load its pages with a 403 error.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.28",
-          "date": "2026-12-15",
-          "notes": "- After a failed reload following Tidy sections, a story date, Availability or rename save that began before the tidy no longer lifts the \"reload failed\" block, and the \"reload failed\" notice now goes away when the block lifts, even after you change the interface language.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.27",
-          "date": "2026-12-15",
-          "notes": "- Tidy sections no longer loses a statement the model kept for you to settle. It matches whole statements, wrapped ones too, so \"Wren is a pilot\" is not counted as kept by \"Wren is a pilot's assistant\".\n- Tidy sections refuses to remove a section that still holds a pending conflict, or one a pending new-memory draft for the same memory adds to. It also reports an unusable model reply as such, instead of failing after it logs success.\n- After a failed reload following Tidy sections, saving Availability, a story date or a rename on an untouched memory no longer leaves the \"reload failed\" block, and keeps other errors.\n- Tidy sections no longer lets a removed section return when the kept one's records are full; it refuses. Items and progression keep their own value.\n- Tidy no longer changes memories that are already archived when it archives a duplicate's linked memories, and a damaged memory file now skips the archives instead of failing the whole request.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.26",
-          "date": "2026-12-15",
-          "notes": "- After you review an import's drafts, Sources no longer brings back the finished import panel or its Open Review button.\n- Tidy with AI now checks only the chat the Vault is filtered to, and each suggestion shows where its memories are available.\n- A chat's Long-Term Memory panel has a new \"Save new memories to\" choice, so several chats can share the memories they make.\n- Importing a long chat repeats fewer details in a character's memory, because each part of the import now sees what is already saved.\n- Character memories now file details under a standard set of section names instead of near-duplicates such as \"trait\" and \"traits\".\n- A character memory has a new \"Tidy sections\" action that rewrites repeated details into one place and lists contradictions for you to settle.",
-          "highlight": false
-        },
-        {
-          "version": "1.6.25",
-          "date": "2026-12-12",
-          "notes": "- List, Graph, Timeline, Select and the filter buttons now use the same text size as the buttons beside them, not the larger page text.\n- The bars pinned over the Sources lists no longer let the rows show through them.\n- Keyword, place and subject chips are shorter, and the \"Reset to defaults\" line in Memory Settings no longer has extra space above and below it. Both keep their full-size tap areas.\n- On a phone, the memory count in the bottom bar now sits on the Memories icon's top-right corner instead of over the icon, and shows 999+ above 999.",
-          "highlight": false
         }
       ]
     },
@@ -1100,6 +1100,18 @@
     "otome-forge": {
       "versions": [
         {
+          "version": "0.98.0",
+          "date": "2026-12-31",
+          "notes": "- Big moments in your story can now play as animated scenes: one or two in each story arc, each up to 45 seconds long, like a short anime of your first kiss. The video plays when you reach the moment, the story goes on after it, and you can watch it again in your Album, or save it.\n- They're off until you turn them on. You need an image connection and a connection that makes videos, both set in Settings → Images & videos, which was called Images before. There you also choose how the videos look, how long they may be, and their own rating.\n- Each one costs 1 image for the picture it starts from, 1 model call for its prompt, and 1 video. Most video services charge by the second, so a lower Longest scene costs less.\n- A video can take several minutes to make. You can keep reading: if one isn't ready when you get there, press Wait, or read on and find it in your Album later. One that fails shows the reason and Try again, and nothing is made twice without your tap.",
+          "highlight": true
+        },
+        {
+          "version": "0.97.1",
+          "date": "2026-12-31",
+          "notes": "- Removed the note \"Card canon wins\" from the bibles of people made from a character card, and the hint \"A card stays canon\" from setup. Both were wrong. A card is used to write the bible, and the story then follows the bible, your edits included.",
+          "highlight": false
+        },
+        {
           "version": "0.97.0",
           "date": "2026-12-30",
           "notes": "- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.\n- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.",
@@ -1205,18 +1217,6 @@
           "version": "0.89.4",
           "date": "2026-12-24",
           "notes": "- When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.",
-          "highlight": false
-        },
-        {
-          "version": "0.89.3",
-          "date": "2026-12-23",
-          "notes": "- Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.\n- Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Otome Hearth they have.",
-          "highlight": false
-        },
-        {
-          "version": "0.89.2",
-          "date": "2026-12-23",
-          "notes": "- You can leave the app while a scene is being written. When you come back, Hearth asks for the scene again, so it no longer stays on “Writing the next scene…” after your phone cut the connection. Hearth does the same for a scene you chose to Rewrite, and one tap never rewrites it twice. Only Cancel stops the writing.",
           "highlight": false
         }
       ]
@@ -1636,6 +1636,36 @@
     "slurp2": {
       "versions": [
         {
+          "version": "0.7.10",
+          "date": "2027-01-01",
+          "notes": "- Changed: on a Marinara Engine that supports it, Slurp keeps each table in 32 files instead of one file per row, so large tables open faster (#3204). Existing data is converted once in the background. The old rows stay in an archive in the storage folder. It takes extra disk space and keeps posts and messages that you delete later. That Engine update changes the storage format, so you cannot go back to an older Engine on the same data. On an older Engine nothing changes.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.9",
+          "date": "2027-01-01",
+          "notes": "- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)\n- Fixed: story rings, story poll results, posts per week and \"Now\" lines on a creator page use the date of the Slurp world too.\n- Fixed: when the world is far behind the real date, automatic cleanup no longer treats new posts as old.",
+          "highlight": false
+        },
+        {
+          "version": "0.7.8",
+          "date": "2026-12-31",
+          "notes": "- Fixed: switching the posting schedule on after restoring a checkpoint no longer drops prepared posts that are not due yet. Slurp now compares them with its own world date instead of the real date. After a skip, posts that are already overdue are dropped as intended. (#3196)",
+          "highlight": false
+        },
+        {
+          "version": "0.7.7",
+          "date": "2026-12-31",
+          "notes": "- Fixed: the server start and a backup restore no longer read all Slurp messages once for every chat while looking for old Support lines. With many messages and chats this blocked the server for seconds. (#3192)",
+          "highlight": false
+        },
+        {
+          "version": "0.7.6",
+          "date": "2026-12-31",
+          "notes": "- Changed: Slurp stores fewer records, so there are fewer files to read at startup. It now removes finished content plans and old entries of the posting queue on its own, along with pictures that only a dropped post still used. It keeps finished queue entries for 2 days, before it was 30. (#3193)\n- Changed: Slurp no longer rewrites records that did not change.",
+          "highlight": false
+        },
+        {
           "version": "0.7.5",
           "date": "2026-12-30",
           "notes": "- Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The two now share one handle, and an existing number from _2 to _9 goes away, also in mentions. Two different people with the same name still get a number. (#3160)\n- Fixed: under a comment, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages, and see the name of its page.\n- Fixed: activity of an account that was lost and made again belongs to the persona again, so its comments can be edited and deleted.\n- Fixed: a persona that had liked, commented or viewed a story can be picked as a new creator again.\n- Changed: Stir, creator ties and the cast of a post list a persona and its page once. A running couple or drama keeps its people.\n- A page that hides who runs it stays separate from the persona. When its persona comments, the public answer no longer uses their messages.",
@@ -1724,41 +1754,17 @@
           "date": "2026-12-16",
           "notes": "- Changed: most dropdowns in Backstage, Creator settings and the Creator profile form are now the ones Marinara Engine hands to packages, so they look and work like the Engine's own: a list on desktop and, outside Creator settings, a sheet on a phone. That includes the profile form's relationship and connection pickers and the section picker in Creator settings on a phone. Dropdowns inside Slurp's own sheets, the ones that pick several items and a few others stay as they were. Your settings stay as they are.",
           "highlight": false
-        },
-        {
-          "version": "0.4.40",
-          "date": "2026-12-16",
-          "notes": "- Changed: the server makes its ids with the Web Crypto API instead of Node's crypto module, and the gamble unlock's coin flip uses the shared helper kit's `randomInt`, which gives the same 0 or 1. Ids keep their format. Nothing changes for users.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.39",
-          "date": "2026-12-16",
-          "notes": "- Changed: client helpers Slurp carried word for word like Noodle (the poll emoji split, the markdown syntax readers, the crop geometry and the Long-Term Memory status check) now come from the same shared copy, the social kit. No behaviour changes.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.38",
-          "date": "2026-12-16",
-          "notes": "- Changed: server code Slurp carried word for word like Noodle (the refresh schedule, response-format parts, shared prompt lines, image and vision limits, handles and sampling options) now comes from one shared copy, the social kit. No behaviour changes.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.37",
-          "date": "2026-12-16",
-          "notes": "- Changed: Slurp's stylesheet drops 34 classes that only unused copies of Engine files named. No behaviour changes.",
-          "highlight": false
-        },
-        {
-          "version": "0.4.36",
-          "date": "2026-12-16",
-          "notes": "- Changed: Slurp's client code no longer carries unused imports, locals and parameters, screens, components and hooks that nothing mounted or called (among them the old Stir drama view, the post composer shell and two popover hooks), helpers and types that nothing used, or plan codes in comments. No behaviour changes.\n- Changed: the client's two copies of the record check are gone. The package store and the prompt presets use the shared helper kit's `isRecord`, which returns the same for every input.",
-          "highlight": false
         }
       ]
     },
     "story-writer": {
       "versions": [
+        {
+          "version": "0.10.4",
+          "date": "2026-12-31",
+          "notes": "- The prompt that plans the timeline no longer calls your chapters excerpts. Nothing else changes. (#3170)",
+          "highlight": false
+        },
         {
           "version": "0.10.3",
           "date": "2026-12-30",

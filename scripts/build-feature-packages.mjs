@@ -582,7 +582,7 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.7.5",
+    version: "0.7.10",
     minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
@@ -665,7 +665,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.8.8",
+    version: "1.8.18",
     // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.866 once it exists.
@@ -829,7 +829,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.11.0",
+    version: "1.11.1",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -982,7 +982,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.10.3",
+    version: "0.10.4",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -1014,7 +1014,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.97.0",
+    version: "0.98.0",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),

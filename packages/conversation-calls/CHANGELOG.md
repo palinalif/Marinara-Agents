@@ -1,5 +1,9 @@
 # Calls release notes
 
+## 1.11.1 — 2027-01-01
+
+- Personal rolling build: keep the avatar, background and idle features while updating the Engine and Agents from upstream staging.
+
 ## 1.11.0 — 2026-12-31
 
 - Animate a selected call background with the chat’s configured image-to-video connection. The saved clip loops silently in the call and stays in the chat gallery; it does not post a chat message. Requires the Engine call background video route.

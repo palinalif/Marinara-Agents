@@ -1,5 +1,28 @@
 # Slurp release notes
 
+## 0.7.10 — 2027-01-01
+
+- Changed: on a Marinara Engine that supports it, Slurp keeps each table in 32 files instead of one file per row, so large tables open faster (#3204). Existing data is converted once in the background. The old rows stay in an archive in the storage folder. It takes extra disk space and keeps posts and messages that you delete later. That Engine update changes the storage format, so you cannot go back to an older Engine on the same data. On an older Engine nothing changes.
+
+## 0.7.9 — 2027-01-01
+
+- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)
+- Fixed: story rings, story poll results, posts per week and "Now" lines on a creator page use the date of the Slurp world too.
+- Fixed: when the world is far behind the real date, automatic cleanup no longer treats new posts as old.
+
+## 0.7.8 — 2026-12-31
+
+- Fixed: switching the posting schedule on after restoring a checkpoint no longer drops prepared posts that are not due yet. Slurp now compares them with its own world date instead of the real date. After a skip, posts that are already overdue are dropped as intended. (#3196)
+
+## 0.7.7 — 2026-12-31
+
+- Fixed: the server start and a backup restore no longer read all Slurp messages once for every chat while looking for old Support lines. With many messages and chats this blocked the server for seconds. (#3192)
+
+## 0.7.6 — 2026-12-31
+
+- Changed: Slurp stores fewer records, so there are fewer files to read at startup. It now removes finished content plans and old entries of the posting queue on its own, along with pictures that only a dropped post still used. It keeps finished queue entries for 2 days, before it was 30. (#3193)
+- Changed: Slurp no longer rewrites records that did not change.
+
 ## 0.7.5 — 2026-12-30
 
 - Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The two now share one handle, and an existing number from _2 to _9 goes away, also in mentions. Two different people with the same name still get a number. (#3160)

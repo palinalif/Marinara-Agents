@@ -15,6 +15,7 @@ import {
 import { withoutCreatorSelfHiddenAccountId } from "../../base/identity/slp-access.js";
 import { slpAccounts, slpPosts, slpCreatorPreparedPosts } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { resolveCreatorSourceSnapshot } from "./slp-source-resolve.js";
 import {
   emptySlpAccountSettings,
@@ -129,6 +130,9 @@ export function createCreatorsStorage4(context: SlurpStorageContext) {
               profile: { ...settings.profile, avatarCrop: input.avatarCrop },
             });
           }
+          // An unchanged profile leaves the row, and its updatedAt, alone.
+          if (Object.entries(updates).every(([key, value]) => key === "updatedAt" || row[key] === value))
+            return mapAccount(row);
           await tx.update(slpAccounts).set(updates).where(eq(slpAccounts.id, existing.id));
           const updatedRows = await tx.select().from(slpAccounts).where(eq(slpAccounts.id, existing.id));
           return updatedRows[0] ? mapAccount(updatedRows[0]) : existing;
@@ -162,7 +166,7 @@ export function createCreatorsStorage4(context: SlurpStorageContext) {
           // Keep source identity mirrors for persisted Slurp rows.
           visibility: "public",
           publicAccountId: null,
-          createdAt: timestamp,
+          createdAt: slurpWorldNow().toISOString(),
           updatedAt: timestamp,
         });
         // A fan account that was removed before: what it did goes to the new one.
